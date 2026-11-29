@@ -60,9 +60,10 @@ def main(key):
             "top10": top10(q[i]["logits_last"][0], tok),
             "top10_fp32": top10(f[i]["logits_last"][0], tok),
         })
-    save_json(ARTIFACTS / "golden.json", {
-        "model": MODEL_ID, "quantization": {"key": key, "tag": tag, "description": desc},
-        "temperature": 1.0, "items": items}, indent=1)
+    golden = {"model": MODEL_ID, "quantization": {"key": key, "tag": tag, "description": desc},
+              "temperature": 1.0, "items": items}
+    save_json(ARTIFACTS / "golden.json", golden, indent=1)
+    save_json(ARTIFACTS / "data" / "golden.json", golden)  # 브라우저 자가 시험용(/data/golden.json)
     for it in items:
         print(len(it["tokenIds"]), " ".join(it["display"]), "| top:",
               ", ".join(f"{c['text']!r} {c['prob']:.3f}" for c in it["top10"][:3]))

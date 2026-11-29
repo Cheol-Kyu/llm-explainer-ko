@@ -75,7 +75,7 @@
 | Q8 | 교재 원문 띄어쓰기 그대로 유지 |
 | Q9 | Playwright Chromium + CPU 스로틀링 근사 측정, 실기기 측정은 교사 측 |
 
-## ADR-006 양자화 모델 선정 (제안 — 승인 대기)
+## ADR-006 양자화 모델 선정 (승인: D, 기기 메모리별 fold 전략)
 - 근거: `docs/reports/QUANT_REPORT.md`(= artifacts/QUANT_REPORT.md), `attn_compare.png`
 - **제안: D — 가중치만 INT8(출력 채널별 대칭) + 임베딩 INT8(행별), 계산은 FP32 (W8A32), 123.9MB, 10MB 청크 13개**
   - 골든 8개 전체에서 상위 5개 집합 일치 8/8, 순서 차이는 모두 확률차 < 0.005인 사실상 동점(8/8). 확률 최대오차 0.008, 어텐션 MAE 0.0006, 그림상 FP32와 구분 불가.
@@ -87,6 +87,22 @@
   - 제안: `deviceMemory ≥ 4` 이면 fold, 미만이면 fold 없이 멀티스레드. 멀티스레드 WASM은 crossOriginIsolated 필요 → **Spring 서버가 COOP/COEP 헤더를 보내야 함**(Phase 4).
 - ORT 함정 3가지와 우회는 `model-tools/README.md`에 기록.
 
-## ADR-007 문장 유사도 모델(ko-sroberta-multitask) 추가 여부 (제안)
+## ADR-007 문장 유사도 모델(ko-sroberta-multitask) 추가 여부 (승인: 추가하지 않음)
 - `jhgan/ko-sroberta-multitask` 모델 카드에 **라이선스 표기가 없음** → 재배포 불가로 판단.
 - 제안: 추가하지 않는다. 실험실 B에서 교재 값 0.5597은 '교재 값(다른 모델: 문장 임베딩 전용)'으로 정적 표시하고, KoGPT2 마지막 층 평균 코사인 값을 나란히 보여 준다.
+
+## ADR-008 fold 적용 기준 변경 (Phase 2 실측 — ADR-006 보완, 보고 후 확인 요청)
+- 앱(Web Worker) 실측, 설정마다 새 렌더러 프로세스: fold 탭 메모리 **약 1.66GB**, fold 없음 **약 1.22GB** (`docs/reports/PERF.md`).
+- 수용 기준(탭 1.5GB 이하)을 지키려고 fold 는 `deviceMemory ≥ 8` 기기에서만 켠다. 그 밖에는 fold 없이 실행(교차 출처 격리면 멀티스레드).
+- 그 결과 저사양 기기 32토큰 추론은 1.5초 목표를 넘을 수 있다(Phase 1 메인 스레드 x4 근사 2.2초). 대안은 Phase 2 보고서 참고.
+
+## ADR-009 transformers.js 를 토크나이저 전용으로 쓰는 방법
+- `PreTrainedTokenizer` 를 로컬 `tokenizer.json`·`tokenizer_config.json` 객체로 직접 생성. `env.allowRemoteModels=false`, `allowLocalModels=false`. 네트워크 요청 없음(E2E 로 외부 요청 0건 확인).
+- transformers.js 가 의존하는 onnxruntime-web(1.22 dev)은 Vite alias 로 우리 1.20.1 한 벌로 통일.
+- `onnxruntime-node` 의 설치 스크립트가 CUDA 를 내려받으려 해서 `frontend/.npmrc` 에 `onnxruntime-node-install-cuda=skip`(브라우저 앱에는 쓰이지 않음).
+- 번들에 남는 Node 전용 허브 인증 코드(토큰 환경 변수 읽기)는 Vite 플러그인 `strip-hub-auth` 로 빌드 때 제거 → `check-no-llm-api.sh` 가 빌드 결과물까지 검사.
+- `check-no-llm-api.sh` 예외는 같은 줄의 `llm-policy-allow: <이유>` 표시로만 허용(현재 1줄: 위 제거 규칙 자체).
+
+## ADR-010 멀티스레드 WASM 과 COOP/COEP
+- 개발·미리보기 서버는 `Cross-Origin-Opener-Policy: same-origin`, `Cross-Origin-Embedder-Policy: require-corp` 를 보낸다. Phase 4 Spring 서버도 같은 헤더를 보내야 `crossOriginIsolated` 가 되어 멀티스레드가 켜진다.
+- 모델·WASM 정적 파일은 `/models/<버전>/`, `/ort/` 경로로 자체 오리진에서 제공(운영도 같은 경로).

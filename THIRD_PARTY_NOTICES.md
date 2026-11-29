@@ -31,8 +31,15 @@
   SOFTWARE.
   ```
 
-## 런타임 라이브러리 (Phase 2 이후 채움)
-- onnxruntime-web — Microsoft, MIT License
+## 런타임 라이브러리 (프런트 번들·자체 호스팅)
+- onnxruntime-web 1.20.1 — Microsoft, MIT License (WASM 바이너리를 `/ort/` 에서 자체 제공)
+- @huggingface/transformers 3.8.1 — Hugging Face, Apache-2.0 (토크나이저 기능만 사용, 원격 허브 접근 끔)
+- @huggingface/jinja — Hugging Face, MIT (transformers.js 의존)
+- Svelte / SvelteKit — MIT
+- D3 — ISC
+- GSAP — GreenSock Standard "No Charge" License
+- KaTeX — MIT
+- Tailwind CSS — MIT
 
 ## 빌드 타임 도구 (배포물에 포함되지 않음)
 - PyTorch (BSD-3), Hugging Face transformers·tokenizers (Apache-2.0), ONNX (Apache-2.0), onnxruntime (MIT), NumPy (BSD-3), scikit-learn (BSD-3), matplotlib (PSF 기반)
