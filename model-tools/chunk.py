@@ -8,7 +8,7 @@ import shutil
 import sys
 from datetime import datetime, timezone
 
-from common import ARTIFACTS, BUILD, MODEL_ID, save_json
+from common import ALL_OUTPUT_NAMES, ARTIFACTS, BUILD, HEAD_DIM, MODEL_ID, N_HEAD, PAST_NAMES, save_json
 
 CHUNK = 10 * 1024 * 1024
 QUANT = {
@@ -45,11 +45,12 @@ def main(key, version):
         "sha256": hashlib.sha256(data).hexdigest(),
         "chunkSize": CHUNK,
         "chunks": chunks,
-        "inputs": ["input_ids"],
-        "outputs": ["logits_last"] + [f"attn_{i}" for i in range(12)]
-        + ["tok_emb", "hidden_last", "l0_scores", "l0_masked"],
+        "inputs": ["input_ids", *PAST_NAMES],
+        "outputs": ALL_OUTPUT_NAMES,
+        "kvCache": {"heads": N_HEAD, "headDim": HEAD_DIM, "note": "past_* 를 [1,H,0,64] 로 주면 처음부터 계산"},
         "maxTokens": 48,
-        "sessionOptions": {"recommended": {"extra": {"session": {"disable_quant_qdq": "1"}}}} if key == "D" else {},
+        "sessionOptions": {"foldWhenDeviceMemoryAtLeastGB": 8,
+                           "fold": {"extra": {"session": {"disable_quant_qdq": "1"}}}} if key == "D" else {},
         "tokenizer": {"dir": "tokenizer", "files": ["tokenizer.json", "tokenizer_config.json"]},
         "createdAt": datetime.now(timezone.utc).isoformat(timespec="seconds"),
     }

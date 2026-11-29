@@ -5,7 +5,7 @@ import { execSync } from 'node:child_process';
 import fs from 'node:fs';
 import { start } from './server.mjs';
 const C = { FP32: 'kogpt2-explainer.fp32.onnx', A: 'kogpt2-explainer.int8.onnx', A2: 'kogpt2-explainer.int8pc.onnx',
-  B: 'kogpt2-explainer.q4.onnx', C: 'kogpt2-explainer.fp16.onnx', D: 'kogpt2-explainer.w8.onnx' };
+  B: 'kogpt2-explainer.q4.onnx', C: 'kogpt2-explainer.fp16.onnx', D: 'kogpt2-explainer.w8.onnx', E: 'kogpt2-explainer.q8.onnx', E1: 'kogpt2-explainer.q8f.onnx', E2: 'kogpt2-explainer.q8l.onnx', F: 'kogpt2-explainer.mix.onnx' };
 const throttle = Number(process.env.THROTTLE || 1);
 const threads = Number(process.env.THREADS || 1);
 const keys = process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(C);

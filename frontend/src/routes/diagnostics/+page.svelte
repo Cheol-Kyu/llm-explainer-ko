@@ -15,7 +15,7 @@
 	let cache = $state<{ cachedChunks: number; totalChunks: number; version: string } | null>(null);
 	let initInfo = $state<{ createMs: number; warmupMs: number; loadMs: number; fold: boolean; threads: number } | null>(null);
 	let rows = $state<SelfTestRow[]>([]);
-	let bench = $state<{ T: number; ms: number } | null>(null);
+	let bench = $state<{ T: number; ms: number; nextTokenMs: number } | null>(null);
 	let error = $state('');
 
 	const mm = new ModelManager(modelBaseUrl());
@@ -31,7 +31,7 @@
 			error = String(e);
 		}
 		(window as any).__diag = {
-			load, selfTest, benchmark, mm, textToWordSequence,
+			load, selfTest, benchmark, incrementalCheck, mm, textToWordSequence,
 			get device() { return device; },
 			async bpe(text: string) { tok ??= await KoTokenizer.load(`${modelBaseUrl()}/tokenizer`); return tok.tokenize(text); }
 		};
@@ -65,12 +65,36 @@
 		return rows;
 	}
 
+	/** 이어서 계산 검증: 앞부분을 먼저 계산한 뒤 1토큰씩 덧붙인 결과 == 처음부터 계산한 결과 */
+	async function incrementalCheck(prompt: string, steps = 3) {
+		const ids = tok!.tokenize(prompt).ids;
+		const extra = [1000, 2000, 3000].slice(0, steps);
+		let maxLogit = 0, maxAttn = 0;
+		const times: number[] = [];
+		await client!.run(ids);
+		for (let s = 1; s <= steps; s++) {
+			const seq = [...ids, ...extra.slice(0, s)];
+			const inc = await client!.run(seq);
+			times.push(inc.ms);
+			const ref = await client!.run(seq, true);
+			for (let i = 0; i < inc.logitsLast.length; i++) maxLogit = Math.max(maxLogit, Math.abs(inc.logitsLast[i] - ref.logitsLast[i]));
+			for (let i = 0; i < inc.attn.length; i++) maxAttn = Math.max(maxAttn, Math.abs(inc.attn[i] - ref.attn[i]));
+			if (inc.computedTokens !== 1) throw new Error('이어서 계산이 쓰이지 않음');
+		}
+		return { maxLogit, maxAttn, incMs: times };
+	}
+
 	async function benchmark(T = 32, n = 3) {
 		const ids = Array.from({ length: T }, (_, i) => 100 + i);
 		const times: number[] = [];
-		for (let i = 0; i < n; i++) times.push((await client!.run([...ids, 1000 + i])).ms);
+		for (let i = 0; i < n; i++) times.push((await client!.run([...ids.slice(0, -1), 1000 + i], true)).ms);
 		times.sort((a, b) => a - b);
-		bench = { T, ms: times[Math.floor(n / 2)] };
+		// 다음 토큰 생성 1회(앞 T-1 개는 이어서 계산)
+		const inc: number[] = [];
+		await client!.run(ids.slice(0, -1), true);
+		for (let i = 0; i < n; i++) inc.push((await client!.run([...ids.slice(0, -1), 2000 + i])).ms);
+		inc.sort((a, b) => a - b);
+		bench = { T, ms: times[Math.floor(n / 2)], nextTokenMs: inc[Math.floor(n / 2)] };
 		return bench;
 	}
 
@@ -128,7 +152,7 @@
 				<button class="rounded border px-3 py-1" onclick={selfTest}>골든 비교</button>
 				<button class="rounded border px-3 py-1" onclick={() => benchmark()}>32토큰 추론 시간</button>
 			</div>
-			{#if bench}<p class="mt-2 text-sm">32토큰 1회 추론: {bench.ms.toFixed(0)}ms</p>{/if}
+			{#if bench}<p class="mt-2 text-sm">32토큰 1회 추론: {bench.ms.toFixed(0)}ms · 다음 토큰 1개(이어서 계산): {bench.nextTokenMs.toFixed(0)}ms</p>{/if}
 			{#if rows.length}
 				<table class="mt-2 w-full text-left text-xs">
 					<thead><tr><th>예문</th><th>토큰</th><th>상위10 순서</th><th>확률 최대오차</th><th>ms</th></tr></thead>

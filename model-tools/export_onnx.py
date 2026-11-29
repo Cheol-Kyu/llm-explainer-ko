@@ -4,7 +4,7 @@ import shutil
 import onnx
 import torch
 
-from common import (BUILD, OUTPUT_NAMES, SRC_MODEL, SPECIAL_TOKENS, ExplainerWrapper,
+from common import (ALL_OUTPUT_NAMES, BUILD, HEAD_DIM, N_HEAD, OUTPUT_NAMES, PAST_NAMES, PRESENT_NAMES, SRC_MODEL, SPECIAL_TOKENS, ExplainerWrapper,
                     load_model, load_tokenizer, save_json)
 
 
@@ -49,16 +49,22 @@ def main():
     model = load_model()
     wrapper = ExplainerWrapper(model).eval()
 
-    dummy = torch.tensor([tok.encode("달면 삼키고 쓰면")], dtype=torch.long)
+    # P(앞 토큰 수)와 T(새 토큰 수)가 모두 동적이 되도록 P=3, T=2 로 추적
+    dummy = torch.tensor([tok.encode("달면 삼키고 쓰면")[:2]], dtype=torch.long)
+    past = tuple(torch.randn(1, N_HEAD, 3, HEAD_DIM) for _ in PAST_NAMES)
     dyn = {"input_ids": {1: "T"}, "tok_emb": {1: "T"}, "hidden_last": {1: "T"}}
     for n in OUTPUT_NAMES:
         if n.startswith("attn_") or n.startswith("l0_"):
-            dyn[n] = {2: "T", 3: "T"}
+            dyn[n] = {2: "T", 3: "S"}
+    for n in PAST_NAMES:
+        dyn[n] = {2: "P"}
+    for n in PRESENT_NAMES:
+        dyn[n] = {2: "S"}
 
     out_path = BUILD / "kogpt2-explainer.fp32.onnx"
     with torch.no_grad():
-        torch.onnx.export(wrapper, (dummy,), str(out_path), opset_version=17,
-                          input_names=["input_ids"], output_names=OUTPUT_NAMES,
+        torch.onnx.export(wrapper, (dummy, *past), str(out_path), opset_version=17,
+                          input_names=["input_ids", *PAST_NAMES], output_names=ALL_OUTPUT_NAMES,
                           dynamic_axes=dyn, do_constant_folding=True)
 
     m = onnx.load(str(out_path))

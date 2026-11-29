@@ -106,3 +106,20 @@
 ## ADR-010 멀티스레드 WASM 과 COOP/COEP
 - 개발·미리보기 서버는 `Cross-Origin-Opener-Policy: same-origin`, `Cross-Origin-Embedder-Policy: require-corp` 를 보낸다. Phase 4 Spring 서버도 같은 헤더를 보내야 `crossOriginIsolated` 가 되어 멀티스레드가 켜진다.
 - 모델·WASM 정적 파일은 `/models/<버전>/`, `/ort/` 경로로 자체 오리진에서 제공(운영도 같은 경로).
+
+## ADR-011 이어서 계산(KV 캐시) — 승인된 Phase 2 대안 (가)
+- 모델 입력에 `past_key_i/past_value_i`([1,12,P,64]), 출력에 `present_*` 추가. P=0(빈 텐서)이면 처음부터 계산. 모델 버전 **1.1.0**.
+- 워커가 계산한 앞부분의 key/value 를 LRU(8개)로 보관하고 새 토큰만 계산한 뒤 앞부분 결과와 합친다. GPT 는 앞쪽 토큰만 보므로 결과가 같다.
+  - 검증: Python FP32·D 점수 오차 < 1e-5, 브라우저 E2E 점수 오차 1.7e-5·어텐션 2.3e-6.
+  - 0번 층 '점수' 행렬의 '앞 토큰 행 × 새 토큰 열'(어차피 가려지는 칸)은 이어서 계산으로 얻을 수 없어 NaN → 심화 보기에서 필요하면 `full=true` 로 처음부터 계산.
+- **한계(실측)**: 모델 D 는 실행마다 INT8→FP32 변환(DequantizeLinear)이 시간의 66%를 차지해, fold 없이(4GB 기기) 이어서 계산해도 빨라지는 폭이 작다(약 350~550ms → 300ms). fold 를 쓰는 8GB 기기에서는 효과가 크다.
+
+## ADR-012 저사양 속도 개선 실험(Phase 3) — 결과: D 유지
+`docs/reports/QUANT_REPORT.md` E·E1·E2·F 행. ORT 1.23.2(model-tools 업그레이드, onnxruntime-web 측정도 1.23.2).
+| 후보 | 아이디어 | 네이티브 CPU | 브라우저 WASM | 정확도 | 판단 |
+|---|---|---|---|---|---|
+| E | 8비트 MatMulNBits + 블록 INT8 계산, 임베딩 8비트 블록을 GatherBlockQuantized·MatMulNBits 가 공유(139MB) | **55ms (D의 1/7)** | 750ms (D 613ms) | 상위5 집합 7/8(동점 교환 1건) | WASM 에 빠른 INT8 커널이 없어 이득 없음 |
+| E1/E2 | E 의 일부/전부 FP32 계산 | 259~435ms | 604~982ms | 8/8 | 이득 없음 |
+| F | 동적 INT8 + MLP 출력층만 W8A32 | 193ms | 340ms | 상위5 집합 4/8 | 정확도 미달 |
+- 결론: 브라우저에서 정확도(교재 비교에 필요)를 지키며 D 보다 빠른 방법을 찾지 못했다. **D 유지**, 실제 크롬북 실측 후 다시 판단.
+- 참고: onnxruntime-web 은 1.20.1 유지(D 측정 1.20.1: 471ms, 1.23.2: 613~746ms).

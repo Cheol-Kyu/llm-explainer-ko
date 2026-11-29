@@ -15,6 +15,7 @@ try {
   out.create_ms = Math.round(performance.now() - t);
   const T = 32, ids = BigInt64Array.from({ length: T }, (_, i) => BigInt(100 + i));
   const feed = { input_ids: new ort.Tensor('int64', ids, [1, T]) };
+  if (sess.inputNames.length > 1) for (const n of sess.inputNames.slice(1)) feed[n] = new ort.Tensor('float32', new Float32Array(0), [1, 12, 0, 64]);
   t = performance.now(); await sess.run(feed); out.first_ms = Math.round(performance.now() - t);
   const times = [];
   for (let i = 0; i < 3; i++) { t = performance.now(); await sess.run(feed); times.push(performance.now() - t); }

@@ -36,6 +36,11 @@ GOLDEN_PROMPTS = [
 
 OUTPUT_NAMES = (["logits_last"] + [f"attn_{i}" for i in range(N_LAYER)]
                 + ["tok_emb", "hidden_last", "l0_scores", "l0_masked"])
+# 이어서 계산(KV 캐시, ADR-011): 앞 토큰들의 key/value 를 입력으로 받고 새 key/value 를 출력한다.
+PAST_NAMES = [f"past_{kv}_{i}" for i in range(N_LAYER) for kv in ("key", "value")]
+PRESENT_NAMES = [f"present_{kv}_{i}" for i in range(N_LAYER) for kv in ("key", "value")]
+ALL_OUTPUT_NAMES = OUTPUT_NAMES + PRESENT_NAMES
+HEAD_DIM = 64
 
 
 def load_tokenizer():
@@ -66,9 +71,13 @@ class ExplainerWrapper(torch.nn.Module):
         self.model = model
         self.tr = model.transformer
 
-    def forward(self, input_ids):
-        out = self.tr(input_ids=input_ids, output_attentions=True,
-                      output_hidden_states=True, use_cache=False, return_dict=True)
+    def forward(self, input_ids, *past):
+        """past: past_key_0, past_value_0, ... [1, H, P, 64] (P=0 이면 처음부터 계산).
+        출력의 어텐션·임베딩·은닉값은 새로 넣은 T개 토큰 위치에 대한 것이다(어텐션은 [1, H, T, P+T]).
+        GPT 계열은 앞쪽 토큰만 보므로, 앞 위치의 값은 토큰을 덧붙여도 변하지 않는다 → 결과가 처음부터 계산한 것과 같다."""
+        pkv = tuple((past[2 * i], past[2 * i + 1]) for i in range(N_LAYER)) if past else None
+        out = self.tr(input_ids=input_ids, past_key_values=pkv, output_attentions=True,
+                      output_hidden_states=True, use_cache=True, return_dict=True)
         hidden_last = out.last_hidden_state                       # ln_f 적용 후
         last = hidden_last[:, -1, :]                              # [1, 768]
         logits_last = F.linear(last, self.tr.wte.weight)          # Gemm(transB=1)
@@ -76,7 +85,8 @@ class ExplainerWrapper(torch.nn.Module):
 
         # 0번 층 단계값 (transformer-explainer model.py 방식을 HF 모듈 위에서 재계산)
         T = input_ids.shape[1]
-        pos = torch.arange(T, device=input_ids.device).unsqueeze(0)
+        P = past[0].shape[2] if past else 0
+        pos = torch.arange(P, P + T, device=input_ids.device).unsqueeze(0)
         h0 = tok_emb + self.tr.wpe(pos)
         blk = self.tr.h[0]
         x = blk.ln_1(h0)
@@ -85,11 +95,16 @@ class ExplainerWrapper(torch.nn.Module):
         hs = self.tr.config.n_embd // N_HEAD
         q = q.view(1, T, N_HEAD, hs).transpose(1, 2)
         k = k.view(1, T, N_HEAD, hs).transpose(1, 2)
+        if past:
+            k = torch.cat([past[0], k], dim=2)
         scores = (q @ k.transpose(-2, -1)) / math.sqrt(hs)
-        causal = torch.ones(T, T, dtype=torch.bool, device=input_ids.device).tril()
+        causal = torch.ones(T, P + T, dtype=torch.bool, device=input_ids.device).tril(diagonal=P)
         masked = scores.masked_fill(~causal, float("-inf"))
 
-        return (logits_last, *out.attentions, tok_emb, hidden_last, scores, masked)
+        presents = []
+        for kv in out.past_key_values:
+            presents.extend([kv[0], kv[1]])
+        return (logits_last, *out.attentions, tok_emb, hidden_last, scores, masked, *presents)
 
 
 def save_json(path: Path, obj, indent=None):

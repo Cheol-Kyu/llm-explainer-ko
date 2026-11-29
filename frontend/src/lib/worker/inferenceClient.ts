@@ -47,14 +47,15 @@ export class InferenceClient {
 		});
 	}
 
-	async run(inputIds: number[]): Promise<ModelOutputs & { cached: boolean }> {
+	/** @param full true 면 이어서 계산 없이 처음부터(0번 층 점수 행렬 전체가 필요할 때) */
+	async run(inputIds: number[], full = false): Promise<ModelOutputs & { cached: boolean }> {
 		const key = inputIds.join(',');
 		const hit = this.cache.get(key);
-		if (hit) return { ...hit, cached: true };
+		if (hit && (!full || hit.l0ScoresComplete)) return { ...hit, cached: true };
 		const reqId = ++this.seq;
 		const out = await new Promise<ModelOutputs>((resolve, reject) => {
 			this.pending.set(reqId, { resolve, reject });
-			this.worker.postMessage({ type: 'run', reqId, inputIds });
+			this.worker.postMessage({ type: 'run', reqId, inputIds, full });
 		});
 		this.cache.set(key, out);
 		return { ...out, cached: false };

@@ -25,3 +25,17 @@ test('브라우저 토크나이저·WASM 추론이 골든과 일치하고 외부
 	expect(external, '외부 요청').toEqual([]);
 	expect(consoleErrors.filter((e) => !e.includes('favicon'))).toEqual([]);
 });
+
+test('이어서 계산(KV 캐시) 결과 == 처음부터 계산 결과', async ({ page }) => {
+	const external = await blockExternal(page);
+	await page.goto('/diagnostics');
+	await page.waitForFunction(() => (window as any).__diag);
+	await page.evaluate(() => (window as any).__diag.load({ fold: false, threads: 1 }));
+	for (const p of ['용호는 새 컴퓨터를 샀다. 집에 들어와 그것을', '달면 삼키고 쓰면']) {
+		const r = await page.evaluate((p) => (window as any).__diag.incrementalCheck(p, 3), p);
+		console.log(p, JSON.stringify(r));
+		expect(r.maxLogit).toBeLessThan(1e-3);
+		expect(r.maxAttn).toBeLessThan(1e-4);
+	}
+	expect(external).toEqual([]);
+});

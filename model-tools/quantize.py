@@ -82,17 +82,17 @@ def make_a(per_channel, out):
 
 
 def make_b(out):
-    from onnxruntime.quantization.matmul_4bits_quantizer import MatMul4BitsQuantizer
+    from onnxruntime.quantization import matmul_nbits_quantizer as mq  # ORT 1.23: 이름 변경
     m = onnx.load(str(FP32_WTEQ))
-    qz = MatMul4BitsQuantizer(m, block_size=32, is_symmetric=True)
+    qz = mq.MatMulNBitsQuantizer(m, algo_config=mq.DefaultWeightOnlyQuantConfig(block_size=32, is_symmetric=True, bits=4))
     qz.process()
     qz.model.save_model_to_file(str(out), use_external_data_format=False)
     check_wte_consumers(out)
 
 
-def make_d(out):
+def make_d(out, src=None):
     """가중치만 INT8(출력 채널별 대칭), 계산은 FP32 (W8A32). 활성값은 양자화하지 않는다."""
-    m = onnx.load(str(FP32_WTEQ))
+    m = onnx.load(str(src or FP32_WTEQ))
     g = m.graph
     inits = {i.name: i for i in g.initializer}
     new_nodes = []
@@ -123,6 +123,96 @@ def make_d(out):
     check_wte_consumers(out)
 
 
+def make_f(out, sensitive=("mlp/c_proj",)):
+    """F(혼합): 대부분의 MatMul 은 동적 INT8(빠름), 활성값 이상치에 민감한 층만 가중치만 INT8(W8A32)."""
+    from onnxruntime.quantization import QuantType, quantize_dynamic
+    m = onnx.load(str(FP32_WTEQ))
+    excl = [n.name for n in m.graph.node if n.op_type == "MatMul" and any(k in n.name for k in sensitive)]
+    tmp = BUILD / "tmp-f.onnx"
+    quantize_dynamic(str(FP32_WTEQ), str(tmp), op_types_to_quantize=["MatMul"], per_channel=False,
+                     weight_type=QuantType.QInt8, nodes_to_exclude=excl)
+    restore_lm_head_gemm(tmp)
+    make_d(out, src=tmp)   # 남은 FP32 가중치(민감한 층)를 가중치만 INT8 로
+    tmp.unlink()
+
+
+def make_e(out, lm_head_accuracy=4, block_accuracy=4):
+    """E: 블록 단위 8비트 가중치(MatMulNBits, block 32, 대칭) + accuracy_level=4(블록 단위 INT8 계산).
+    임베딩 표(wte)도 같은 8비트 블록 형식으로 한 번만 저장하고,
+      - 토큰 임베딩: GatherBlockQuantized (필요한 행만 풀기)
+      - 점수 계산(lm_head): MatMulNBits (같은 바이트를 [N, 블록 수, 32] 로 봄)
+    가 공유한다. → 실행할 때마다 전체 가중치를 FP32 로 푸는 DequantizeLinear 가 사라진다(ADR-012).
+    onnxruntime >= 1.23 필요."""
+    from onnxruntime.quantization import matmul_nbits_quantizer as mq
+    BLOCK = 32
+    m = onnx.load(str(FP32))
+    cfg = mq.DefaultWeightOnlyQuantConfig(block_size=BLOCK, is_symmetric=True, bits=8, accuracy_level=block_accuracy)
+    qz = mq.MatMulNBitsQuantizer(m, algo_config=cfg, nodes_to_exclude=["lm_head_tied"])
+    qz.process()
+    m = qz.model.model
+    g = m.graph
+    inits = {i.name: i for i in g.initializer}
+
+    # 같은 가중치를 두 번 양자화한 사본(0번 층 단계값 계산용 c_attn) 정리
+    seen = {}
+    for node in g.node:
+        if node.op_type != "MatMulNBits":
+            continue
+        key = (numpy_helper.to_array(inits[node.input[1]]).tobytes().__hash__(), tuple(inits[node.input[1]].dims))
+        if key in seen:
+            a, b = seen[key]
+            for i, nm in ((1, a), (2, b)):
+                old = node.input[i]
+                node.input[i] = nm
+                if old != nm and not any(old in n.input for n in g.node):
+                    g.initializer.remove(inits[old])
+        else:
+            seen[key] = (node.input[1], node.input[2])
+
+    # wte → 8비트 블록 양자화 (uint8, 영점 128)
+    wname = "model.transformer.wte.weight"
+    w = numpy_helper.to_array(inits[wname])                      # [V, 768]
+    V, K = w.shape
+    nb = K // BLOCK
+    blocks = w.reshape(V, nb, BLOCK)
+    scale = (np.abs(blocks).max(axis=2) / 127.0).astype(np.float32)
+    scale[scale == 0] = 1.0
+    q = (np.clip(np.round(blocks / scale[:, :, None]), -127, 127) + 128).astype(np.uint8)   # [V, nb, 32]
+    g.initializer.remove(inits[wname])
+    g.initializer.extend([
+        numpy_helper.from_array(q, "wte_q8"),                                  # MatMulNBits B
+        numpy_helper.from_array(scale.reshape(-1), "wte_scales"),              # MatMulNBits scales [V*nb]
+        numpy_helper.from_array(np.full((V, nb), 128, np.uint8), "wte_zp2d"),  # GatherBlockQuantized 영점
+        numpy_helper.from_array(np.array([V, K], np.int64), "wte_shape2d"),
+        numpy_helper.from_array(np.array([V, nb], np.int64), "wte_scale_shape2d"),
+    ])
+    new_nodes = [
+        helper.make_node("Reshape", ["wte_q8", "wte_shape2d"], ["wte_q8_2d"], name="wte_q8_view"),
+        helper.make_node("Reshape", ["wte_scales", "wte_scale_shape2d"], ["wte_scales_2d"], name="wte_scales_view"),
+    ]
+    for node in list(g.node):
+        if wname not in node.input:
+            continue
+        idx = list(g.node).index(node)
+        if node.op_type == "Gather":
+            rep = helper.make_node("GatherBlockQuantized", ["wte_q8_2d", node.input[1], "wte_scales_2d", "wte_zp2d"],
+                                   list(node.output), name=node.name + "_gbq", domain="com.microsoft",
+                                   gather_axis=0, quantize_axis=1, block_size=BLOCK, bits=8)
+        elif node.op_type == "Gemm":
+            rep = helper.make_node("MatMulNBits", [node.input[0], "wte_q8", "wte_scales"], list(node.output),
+                                   name="lm_head_q8", domain="com.microsoft",
+                                   K=K, N=V, bits=8, block_size=BLOCK, accuracy_level=lm_head_accuracy)
+        else:
+            raise RuntimeError(f"예상하지 못한 wte 사용처: {node.op_type}")
+        g.node.remove(node)
+        g.node.insert(idx, rep)
+    for n in reversed(new_nodes):
+        g.node.insert(0, n)
+    if not any(o.domain == "com.microsoft" for o in m.opset_import):
+        m.opset_import.append(helper.make_opsetid("com.microsoft", 1))
+    onnx.save(m, str(out))
+
+
 def make_c(out):
     from onnxruntime.transformers.float16 import convert_float_to_float16
     m = onnx.load(str(FP32))
@@ -136,6 +226,12 @@ CANDIDATES = {
     "B": ("kogpt2-explainer.q4.onnx", make_b),
     "C": ("kogpt2-explainer.fp16.onnx", make_c),
     "D": ("kogpt2-explainer.w8.onnx", make_d),
+    "E": ("kogpt2-explainer.q8.onnx", make_e),
+    "F": ("kogpt2-explainer.mix.onnx", make_f),
+    # E2: 점수 계산(lm_head)만 FP32 계산(accuracy_level=1) — 마지막 은닉값을 양자화하지 않음
+    "E2": ("kogpt2-explainer.q8l.onnx", lambda o: make_e(o, lm_head_accuracy=1)),
+    # E1: 전부 FP32 계산(accuracy_level=1) — 가중치만 8비트
+    "E1": ("kogpt2-explainer.q8f.onnx", lambda o: make_e(o, lm_head_accuracy=1, block_accuracy=1)),
 }
 
 if __name__ == "__main__":

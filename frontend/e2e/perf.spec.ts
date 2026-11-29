@@ -51,7 +51,7 @@ test('캐시된 모델 로딩 · 32토큰 추론 · 탭 메모리', async ({ bro
 		const init = await page.evaluate((c) => (window as any).__diag.load(c), cfg);
 		const loadMs = Date.now() - t0;
 		const bench = await page.evaluate(() => (window as any).__diag.benchmark(32, 3));
-		results.push({ ...cfg, throttle: RATE, cachedLoadMs: loadMs, sessionMs: Math.round(init.createMs), warmupMs: Math.round(init.warmupMs), infer32Ms: Math.round(bench.ms), tabMB });
+		results.push({ ...cfg, throttle: RATE, cachedLoadMs: loadMs, sessionMs: Math.round(init.createMs), warmupMs: Math.round(init.warmupMs), infer32Ms: Math.round(bench.ms), nextTokenMs: Math.round(bench.nextTokenMs), tabMB });
 		console.log(JSON.stringify(results.at(-1)));
 		await ctx.close();
 	}

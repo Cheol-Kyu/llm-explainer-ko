@@ -7,7 +7,8 @@ import numpy as np
 import onnxruntime as ort
 import torch
 
-from common import N_LAYER, OUTPUT_NAMES, ExplainerWrapper, load_model, load_tokenizer
+from common import (ALL_OUTPUT_NAMES, HEAD_DIM, N_HEAD, N_LAYER, PAST_NAMES, ExplainerWrapper, load_model,
+                    load_tokenizer)
 
 
 def encode_all(prompts):
@@ -22,7 +23,7 @@ def torch_reference(ids_list):
     with torch.no_grad():
         for ids in ids_list:
             outs = w(torch.tensor([ids]))
-            res.append({n: o.numpy() for n, o in zip(OUTPUT_NAMES, outs)})
+            res.append({n: o.numpy() for n, o in zip(ALL_OUTPUT_NAMES, outs)})
     return res
 
 
@@ -33,10 +34,24 @@ def onnx_session(path, threads=1):
     return ort.InferenceSession(str(path), so, providers=["CPUExecutionProvider"])
 
 
+def empty_past():
+    return {n: np.zeros((1, N_HEAD, 0, HEAD_DIM), np.float32) for n in PAST_NAMES}
+
+
+def feeds(ids, past=None):
+    f = {"input_ids": np.array([ids], dtype=np.int64)}
+    f.update(past if past is not None else empty_past())
+    return f
+
+
+def present_to_past(outs: dict):
+    return {n.replace("present_", "past_"): v for n, v in outs.items() if n.startswith("present_")}
+
+
 def onnx_run(sess, ids_list):
     res = []
     for ids in ids_list:
-        outs = sess.run(None, {"input_ids": np.array([ids], dtype=np.int64)})
+        outs = sess.run(None, feeds(ids))
         res.append(dict(zip([o.name for o in sess.get_outputs()], outs)))
     return res
 
@@ -83,10 +98,10 @@ def compare(ref, got):
 
 def time_run(sess, T=32, n=5):
     ids = np.arange(100, 100 + T, dtype=np.int64)[None]
-    sess.run(None, {"input_ids": ids})
+    sess.run(None, feeds(ids[0].tolist()))
     t = []
     for _ in range(n):
         s = time.perf_counter()
-        sess.run(None, {"input_ids": ids})
+        sess.run(None, feeds(ids[0].tolist()))
         t.append(time.perf_counter() - s)
     return float(np.median(t))

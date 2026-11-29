@@ -21,6 +21,10 @@ CANDS = [
     ("B", "kogpt2-explainer.q4.onnx", "4비트 MatMulNBits(block 32) + wte INT8(행별)"),
     ("C", "kogpt2-explainer.fp16.onnx", "FP16"),
     ("D", "kogpt2-explainer.w8.onnx", "가중치만 INT8(채널별, W8A32) + wte INT8(행별)"),
+    ("E", "kogpt2-explainer.q8.onnx", "8비트 블록(MatMulNBits, block 32, 블록 INT8 계산) + wte 8비트 블록 공유"),
+    ("E2", "kogpt2-explainer.q8l.onnx", "E 와 같되 점수 계산(lm_head)만 FP32 계산"),
+    ("E1", "kogpt2-explainer.q8f.onnx", "E 와 같되 전부 FP32 계산"),
+    ("F", "kogpt2-explainer.mix.onnx", "혼합: 동적 INT8 + MLP 출력층만 가중치만 INT8"),
 ]
 OUT = ARTIFACTS / "quant"
 
@@ -73,7 +77,7 @@ def main():
 
     L = ["# QUANT_REPORT — KoGPT2 양자화 후보 비교", "",
          f"- 골든 프롬프트 {len(ids)}개(교재 예문), 기준 = FP32 ONNX(PyTorch 대비 오차 < 1e-4, VERIFY.md)",
-         "- 정확도는 Python onnxruntime 1.20.1 CPU 실행 기준. 브라우저 WASM 값은 별도 열",
+         "- 정확도는 Python onnxruntime 1.23.2 CPU 실행 기준(Phase 3 에서 1.20.1 → 1.23.2). 브라우저 WASM 값은 별도 열",
          "- '상위5 순서(동점 허용)': 상위 5개 집합이 같고, 순서가 바뀐 쌍의 FP32 확률 차이가 0.005 미만인 경우 일치로 본다",
          "- CPU 시간: 이 개발 컨테이너, 1스레드, 32토큰 1회 추론 중앙값(참고용)", "",
          "| 후보 | 방식 | 크기(MB) | 상위10 순서 일치 | 상위5 순서 일치 | 상위5 집합 일치 | 상위5 순서(동점 허용) | 상위10 겹침 | 확률 최대오차 | 확률 평균오차 | 어텐션 MAE | 어텐션 최대오차 | CPU ms | WASM ms (Chromium) | WASM 메모리 |",
