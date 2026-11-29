@@ -9,6 +9,10 @@
 	import { runSelfTest, type SelfTestRow } from '$lib/model/selftest';
 	import { modelBaseUrl, ORT_WASM_PATH } from '$lib/config';
 	import { textToWordSequence } from '$lib/core/wordTokenize';
+	import { PresetStore } from '$lib/data/presetStore';
+	import { RuleModel } from '$lib/core/ruleModel';
+	import { ModeController } from '$lib/core/modeController';
+	import { softmaxWithTemperature, topK } from '$lib/core/probability';
 
 	let device = $state<DeviceReport | null>(null);
 	let progress = $state<Progress | null>(null);
@@ -33,7 +37,9 @@
 		(window as any).__diag = {
 			load, selfTest, benchmark, incrementalCheck, mm, textToWordSequence,
 			get device() { return device; },
-			async bpe(text: string) { tok ??= await KoTokenizer.load(`${modelBaseUrl()}/tokenizer`); return tok.tokenize(text); }
+			async bpe(text: string) { tok ??= await KoTokenizer.load(`${modelBaseUrl()}/tokenizer`); return tok.tokenize(text); },
+			modes: { store: new PresetStore(), RuleModel, ModeController, softmaxWithTemperature, topK },
+			async live(ids: number[], full = false) { return client!.run(ids, full); }
 		};
 	});
 

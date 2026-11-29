@@ -44,5 +44,11 @@
 ## 빌드 타임 도구 (배포물에 포함되지 않음)
 - PyTorch (BSD-3), Hugging Face transformers·tokenizers (Apache-2.0), ONNX (Apache-2.0), onnxruntime (MIT), NumPy (BSD-3), scikit-learn (BSD-3), matplotlib (PSF 기반)
 
-## 규칙 기반 모드 말뭉치 (Phase 3에서 채움)
-- 한국어 위키백과 일부 — CC BY-SA 4.0 (예정)
+## 규칙 기반 모드 말뭉치
+- **한국어 위키백과** 일부(`kowiki-latest-pages-articles1.xml-p1p82407.bz2`, 2026-11-01 덤프, 앞쪽 문서 최대 60,000개) — 위키백과 기여자들, **CC BY-SA 4.0** (https://creativecommons.org/licenses/by-sa/4.0/deed.ko)
+  - 변경 내용: 위키 문법 제거 → 문장 분리 → 어절 단위 bigram/trigram 빈도만 집계, 상위 후보만 남기고 금칙어 제거. 원문 문장은 배포하지 않는다.
+  - 결과물 `artifacts/data/ngram.json` 은 같은 라이선스(CC BY-SA 4.0)로 배포한다.
+- 교재 예문(고등학교 「정보」 Ⅳ단원 140~151쪽): 교육 목적 인용
+
+## 빌드 타임 글꼴(배포물 미포함)
+- 나눔고딕(koreanize-matplotlib 동봉) — SIL Open Font License 1.1 (보고서 그림용)

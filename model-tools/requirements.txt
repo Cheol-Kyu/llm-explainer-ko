@@ -8,3 +8,4 @@ onnxruntime==1.23.2
 numpy==1.26.4
 scikit-learn==1.5.2
 matplotlib==3.9.2
+koreanize-matplotlib==0.1.1
