@@ -1,6 +1,7 @@
 /** 메인 스레드 쪽 InferenceWorker 클라이언트(+ 같은 입력 LRU 캐시) */
 import { LRU } from '$lib/core/lru';
 import type { ModelOutputs, WorkerResponse } from './protocol';
+import { ORT_WASM_PATH } from '$lib/config';
 
 export interface InitOptions {
 	wasmPaths?: string;
@@ -41,7 +42,7 @@ export class InferenceClient {
 		return new Promise((resolve, reject) => {
 			this.readyWaiter = { resolve, reject };
 			this.worker.postMessage(
-				{ type: 'init', model, wasmPaths: opts.wasmPaths ?? '/ort/', fold: opts.fold, threads: opts.threads },
+				{ type: 'init', model, wasmPaths: opts.wasmPaths ?? ORT_WASM_PATH, fold: opts.fold, threads: opts.threads },
 				[model]
 			);
 		});

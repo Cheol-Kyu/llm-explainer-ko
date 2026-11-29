@@ -1,0 +1,55 @@
+# 실행: docker compose up -d   →  http://<서버주소>:8080
+# 먼저 artifacts/ 를 만들어 둔다(README 의 'artifacts 만들기'). 모델·데이터 파일은 읽기 전용 볼륨으로 붙인다.
+# 운영에서는 아래 비밀값을 .env 파일로 바꾼다(DB_PASSWORD, MYSQL_ROOT_PASSWORD, APP_TOKEN_SECRET).
+services:
+  mysql:
+    image: mysql:8.4
+    restart: unless-stopped
+    command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_0900_ai_ci"]
+    environment:
+      MYSQL_DATABASE: llm_explainer
+      MYSQL_USER: llm
+      MYSQL_PASSWORD: ${DB_PASSWORD:-llm-change-me}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root-change-me}
+      TZ: Asia/Seoul
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-p${MYSQL_ROOT_PASSWORD:-root-change-me}", "--silent"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  app:
+    build: .
+    image: llm-explainer:latest
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      DB_URL: jdbc:mysql://mysql:3306/llm_explainer?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Seoul
+      DB_USER: llm
+      DB_PASSWORD: ${DB_PASSWORD:-llm-change-me}
+      APP_TOKEN_SECRET: ${APP_TOKEN_SECRET:-}
+      TZ: Asia/Seoul
+    volumes:
+      - ./artifacts:/app/artifacts:ro
+    ports:
+      - "8080:8080"
+
+  # ── (선택) 학교 서버 성능이 낮을 때: 큰 정적 파일(모델 청크·WASM·데이터)을 Nginx 가 직접 제공하고
+  #    나머지는 app 으로 넘긴다. HTTPS 인증서도 여기서 붙인다(docs/deploy-https.md).
+  #    사용하려면 아래 주석을 풀고, app 의 ports 를 지우거나 "127.0.0.1:8080:8080" 으로 바꾼다.
+  # nginx:
+  #   image: nginx:1.27-alpine
+  #   restart: unless-stopped
+  #   depends_on: [app]
+  #   ports: ["80:80", "443:443"]
+  #   volumes:
+  #     - ./deploy/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+  #     - ./artifacts:/srv/artifacts:ro
+  #     - ./deploy/certs:/etc/nginx/certs:ro
+
+volumes:
+  mysql-data:

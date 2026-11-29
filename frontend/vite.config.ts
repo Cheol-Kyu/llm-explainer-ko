@@ -25,7 +25,7 @@ function selfHostedAssets(): Plugin {
 			const url = decodeURIComponent((req.url || '').split('?')[0]);
 			let file: string | null = null;
 			if (url.startsWith('/models/')) file = path.join(ARTIFACTS, 'model', url.slice(8));
-			else if (url.startsWith('/ort/')) file = path.join(ORT_DIR, url.slice(5));
+			else if (url.startsWith('/ort/')) file = path.join(ORT_DIR, url.replace(/^\/ort\/[^/]+\//, ''));
 			else if (url.startsWith('/data/')) file = path.join(ARTIFACTS, 'data', url.slice(6));
 			if (!file) return next();
 			if (!fs.existsSync(file) || fs.statSync(file).isDirectory()) {

@@ -36,7 +36,7 @@ test('캐시된 모델 로딩 · 32토큰 추론 · 탭 메모리', async ({ bro
 	const results: any[] = [];
 	for (const cfg of [{ fold: true, threads: 1 }, { fold: false, threads: 1 }, { fold: false, threads: 4 }]) {
 		// 설정마다 새 컨텍스트(새 렌더러 프로세스)에서 측정: 1) 첫 로딩으로 캐시 채움 + 메모리  2) 새로고침 후 캐시 로딩 시간
-		const ctx = await browser.newContext({ baseURL: 'http://localhost:4173' });
+		const ctx = await browser.newContext({ baseURL: process.env.E2E_BASE_URL ?? 'http://localhost:4173' });
 		const page = await ctx.newPage();
 		await blockExternal(page);
 		await page.goto('/diagnostics');

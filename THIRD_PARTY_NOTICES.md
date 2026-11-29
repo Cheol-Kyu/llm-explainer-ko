@@ -41,6 +41,15 @@
 - KaTeX — MIT
 - Tailwind CSS — MIT
 
+## 백엔드 (Java)
+- Spring Boot 3.5 / Spring Framework / Spring Data JPA / Spring Security Crypto — Apache-2.0
+- Hibernate ORM — Apache-2.0 (6.x 이후)
+- Flyway Community — Apache-2.0
+- MySQL Connector/J — GPL-2.0 with Universal FOSS Exception
+- springdoc-openapi, Swagger UI — Apache-2.0
+- Bucket4j — Apache-2.0
+- 테스트: JUnit 5 (EPL-2.0), Testcontainers (MIT), AssertJ (Apache-2.0)
+
 ## 빌드 타임 도구 (배포물에 포함되지 않음)
 - PyTorch (BSD-3), Hugging Face transformers·tokenizers (Apache-2.0), ONNX (Apache-2.0), onnxruntime (MIT), NumPy (BSD-3), scikit-learn (BSD-3), matplotlib (PSF 기반)
 

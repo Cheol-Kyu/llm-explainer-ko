@@ -13,3 +13,5 @@ model-tools/bench-wasm/node_modules/
 frontend/build/
 frontend/test-results/
 frontend/playwright-report/
+backend/build/
+backend/.gradle/

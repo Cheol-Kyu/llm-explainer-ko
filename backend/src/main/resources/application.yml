@@ -1,0 +1,40 @@
+# LLM 작동 원리 탐험기 백엔드 설정. 환경 변수로 덮어쓴다(docker-compose.yml 참고).
+spring:
+  application.name: llm-explainer
+  datasource:
+    url: ${DB_URL:jdbc:mysql://localhost:3306/llm_explainer?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Seoul}
+    username: ${DB_USER:llm}
+    password: ${DB_PASSWORD:llm}
+  jpa:
+    open-in-view: false
+    hibernate.ddl-auto: validate
+    properties.hibernate.jdbc.time_zone: UTC
+  flyway:
+    enabled: true
+  jackson:
+    default-property-inclusion: non_null
+
+server:
+  port: ${PORT:8080}
+  # 학급 30명 동시 접속 대비
+  tomcat.threads.max: 200
+  compression:
+    enabled: true
+    mime-types: application/json,text/html,text/css,text/javascript,application/javascript,text/csv
+    min-response-size: 1024
+  mime-mappings:
+    wasm: application/wasm
+    mjs: text/javascript
+    onnx: application/octet-stream
+  forward-headers-strategy: framework   # HTTPS 종료를 앞단(Nginx 등)에서 할 때
+
+app:
+  static-dir: ${APP_STATIC_DIR:../frontend/build}
+  artifacts-dir: ${APP_ARTIFACTS_DIR:../artifacts}
+  token-secret: ${APP_TOKEN_SECRET:}
+  rate-limit-per-minute: ${APP_RATE_LIMIT:60}
+  anonymous-rate-limit-per-minute: ${APP_ANON_RATE_LIMIT:600}
+
+springdoc:
+  api-docs.path: /api/docs
+  swagger-ui.path: /api/docs/ui
