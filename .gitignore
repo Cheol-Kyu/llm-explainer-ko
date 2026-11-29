@@ -1,0 +1,10 @@
+reference/
+artifacts/
+docs/textbook/*.pdf
+node_modules/
+.venv/
+__pycache__/
+build/
+.gradle/
+.svelte-kit/
+*.onnx

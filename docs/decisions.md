@@ -1,0 +1,63 @@
+# 설계 결정 기록 (ADR)
+
+형식: 번호 · 상태(제안/승인/폐기) · 결정 · 이유. Phase 0 시점에는 모두 **제안** 상태이며 승인 시 갱신한다.
+
+---
+
+## ADR-001 transformer-explainer 분석 결과: 이식할 패턴과 버릴 것
+
+분석 대상: `reference/transformer-explainer` (MIT, commit = clone 시점 HEAD, depth 1)
+
+### 원본 구조 요약
+| 파일 | 역할 | 관찰 |
+|---|---|---|
+| `routes/+page.svelte` (610줄) | 진입점. 토크나이저 로드 → 모델 청크 로드 → 스토어 구독으로 입력/온도 변경 시 재실행 | 모델이 없으면 `fakeRunWithCachedData`로 사전 계산 예문을 그린다. ORT WASM 경로를 **jsDelivr CDN**으로 지정, 토크나이저도 **HF Hub**(`Xenova/gpt2`)에서 원격 로드 |
+| `store/index.ts` | Svelte writable/derived 스토어로 모든 상태(입력, 토큰, 모델 출력, 온도, 샘플링, 하이라이트, 확장 블록, 교과서 페이지) 관리 | 스토어 중심 구조는 단순·명확. 단 `modelData`에 거대한 출력을 통째로 넣음 |
+| `utils/data.ts` | `runModel`, `getData`(ORT 실행), `getProbabilities`(top-k/top-p), `softmax`, `randomChoice` | 추론이 **메인 스레드**에서 실행. 확률은 **상위 50개만 잘라 재정규화** → 실제 확률과 다름. `Math.random` 기반 비시드 샘플링 |
+| `utils/fetchChunks.js` | 청크 URL 배열 → Cache API(버전 이름) 확인 → 없으면 fetch 후 저장 → 병합 | 버전 키·이전 캐시 삭제 패턴은 좋음. **무결성 검사 없음, 진행률·일시정지 없음**, 모든 청크 동시 요청(학교망에 불리), `cache.put` 비동기 미대기 |
+| `components/Sankey.svelte` | DOM 요소 선택자(from/to) 쌍으로 SVG 경로 계산, ResizeObserver로 재계산, gradient 채움 | 열 사이를 잇는 "흐름" 표현의 핵심. 선택자 기반이라 레이아웃 변경에 유연 |
+| `components/AttentionMatrix.svelte` | 0번 층이 아닌 **선택 층/헤드**의 QKᵀ → 마스킹 → 소프트맥스(+dropout) 행렬을 KaTeX와 함께 표시 | 심화 보기 3단계 행렬의 원형. 우리는 0번 층만 단계값 제공(전송량 절감) |
+| `utils/textbookPages.ts` | 페이지 배열 `{id, title, content(HTML), on(), out(), complete()}`. `on`에서 DOM 하이라이트·블록 확장, `out`에서 해제 | 교과서 패널 ↔ 메인 화면 연동 패턴. 그대로 채택 |
+| `utils/model/model.py`, `export_to_onnx.py` | nanoGPT 기반 재구현 모델의 forward에서 head별 중간값을 dict로 모아 **층×헤드×5개 출력(=720개)** + 전체 logits 출력, opset 11 | 출력 수가 지나치게 많고 logits가 [1,T,V] 전체. 우리는 HF `GPT2LMHeadModel` wrapper로 필요한 출력만 |
+| `utils/model/quantize.py`, `chunk.py` | `quantize_dynamic(QInt8)`, 10MB 분할 | 실제 배포본은 **FP32 627MB(63청크)**. 양자화본 미사용 |
+| `constants/examples/ex*.js` | 사전 계산 예문. logits 50,257개 전체 + 모든 출력, **예문 1개당 약 1.6MB JS** | 형식 참고. 우리는 JSON·소수 3자리·상위 200개로 축소 |
+| `common/VectorCanvas.svelte`, `Popovers/*` | 벡터 막대·가중치 그림 | **`Math.random()`으로 값을 그림** (VectorCanvas 기본값, QKV/MLP/Logit 팝오버) |
+
+### 이식할 패턴 (코드 복사가 아니라 구조만 재작성)
+1. **스토어 중심 상태 관리**: `inputText`, `tokens`, `runMode`, `temperature`, `selection`, `expandedColumn`, `textbookPage` 등. 단 큰 텐서는 스토어에 원본 대신 화면용으로 가공한 결과만 넣는다.
+2. **사전 계산 우선 렌더링**: 모델 준비 전 `PresetStore` 결과로 즉시 그리기 → 우리 `ModeController`로 일반화(3모드).
+3. **Cache API + 버전 이름 + 이전 캐시 삭제** (`fetchChunks`) → `ModelManager`로 확장(매니페스트, SHA-256, 순차/제한 동시성, 진행률, 일시정지·재개, `storage.persist()`).
+4. **Sankey 연결선**: 선택자 쌍 → SVG path, ResizeObserver 재계산. 5개 열에 맞게 단순화.
+5. **AttentionMatrix 3단계(점수 → 가리기 → 소프트맥스)**: 심화 보기 전용, 0번 층만.
+6. **textbookPages `{id, on, out}` 훅**: 교재 절 단위 페이지로 재구성, `on`에서 해당 열 확장·강조.
+7. **GSAP 흐름 애니메이션**(`showFlowAnimation`): 1→5열 순차 강조 + '건너뛰기'.
+8. **온도 변경 시 재추론 없이 확률만 재계산**(`adjustTemperature`).
+
+### 버릴 것 / 바꿀 것
+| 원본 | 우리 | 이유 |
+|---|---|---|
+| jsDelivr CDN의 ORT WASM, HF Hub 원격 토크나이저 | 전부 자체 오리진. `env.allowRemoteModels=false`, `ort.env.wasm.wasmPaths='/ort/'` | 불변 규칙 1 (학교망 차단, 외부 요청 0건) |
+| 메인 스레드 추론 | Web Worker + Transferable | 저사양 크롬북에서 UI 멈춤 방지 |
+| 상위 50개 잘라 재정규화한 확률 | 51,200개 전체 소프트맥스 | 실제 확률 표시(규칙 3) |
+| `Math.random` 비시드 샘플링 | 시드 PRNG(예: mulberry32/xoshiro128**) | 수업용 시드 고정 |
+| `Math.random()` 벡터·가중치 그림 | 실제 `tok_emb` 앞 64차원, 가중치 팝오버는 제거 | 규칙 3. 가중치 그림은 교재 범위 밖 |
+| Q/K/V, LayerNorm, MLP, 잔차, Dropout 팝오버·열 | 기본 화면에서 제거. 심화 보기에 쉬운 말 요약만 | 교재 수준(2-6 용어 원칙) |
+| 720개 head별 출력 + 전체 logits [1,T,V] | `logits_last`, `attn_0..11`, `tok_emb`, `hidden_last`, `l0_scores`, `l0_masked` | 전송량·메모리 절감 |
+| FP32 627MB 배포 | INT8(또는 4bit) 양자화, 목표 ≤150MB | 학교망·크롬북 |
+| 예문당 1.6MB JS 상수 import | 정적 JSON, 지연 로드, 소수 3자리 | 초기 번들 축소 |
+| GTM/`dataLayer` 분석 | 없음. 선택적 `/api/telemetry/load` 집계만 | 개인정보·외부 요청 금지 |
+| flowbite-svelte 의존 | Tailwind + 자체 소형 컴포넌트(필요 시 재검토) | 의존성 최소화, 접근성 직접 통제 |
+
+## ADR-002 모델 출력과 KV 캐시
+- 출력: `logits_last`[1,51200], `attn_0..11`[1,12,T,T], `tok_emb`[1,T,768], `hidden_last`[1,T,768], `l0_scores`, `l0_masked`[1,12,T,T].
+- KV 캐시 미사용(최대 48토큰, 매 단계 전체 재계산). 48토큰 기준 어텐션 전체 = 12×12×48×48×4B ≈ 1.3MB/회로 감당 가능.
+- `lm_head`/`wte` 가중치 공유를 ONNX에서 중복 저장하지 않도록 확인. `logits_last`는 마지막 위치 은닉값만 `wte`와 곱한다.
+
+## ADR-003 확률·샘플링
+- 전체 소프트맥스(51,200개), 온도는 점수/T. 금칙 토큰은 점수 −∞ 처리 후 소프트맥스(화면에서는 ■■로 가림 — 가린 후보를 표에 '자리'로 보일지 여부는 Q-목록 참고).
+- 시드 PRNG, 모드 2종(가장 높은 확률만 / 확률에 따라 뽑기). top-k는 심화 보기에만.
+
+## ADR-004 저장소·빌드 환경 메모 (Phase 0 실측)
+- 개발 컨테이너: Java 21, Node 22, Python 3.13, Docker 사용 가능. MySQL 클라이언트 없음(Testcontainers/Docker로 대체).
+- **huggingface.co가 현재 네트워크 정책에서 차단됨(403)**. Phase 1의 `skt/kogpt2-base-v2` 다운로드 전에 해결 필요. → 질문 목록 Q1.
+- Python은 지시서상 3.11 고정. 컨테이너 기본은 3.13 → `uv`/venv로 3.11 설치 예정(PyPI 접근 가능).
