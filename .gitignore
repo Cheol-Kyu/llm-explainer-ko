@@ -8,3 +8,5 @@ build/
 .gradle/
 .svelte-kit/
 *.onnx
+model-tools/.cache/
+model-tools/bench-wasm/node_modules/

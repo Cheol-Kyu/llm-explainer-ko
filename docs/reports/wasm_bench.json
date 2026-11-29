@@ -1,0 +1,174 @@
+{
+ "FP32": {
+  "t1_x1": {
+   "file": "kogpt2-explainer.fp32.onnx",
+   "threads": 1,
+   "isolated": true,
+   "create_ms": 1519,
+   "first_ms": 316,
+   "ms": 208,
+   "rss_mb": 2272,
+   "tab_mb": 1961,
+   "rss_base_mb": 394,
+   "throttle": 1
+  },
+  "ms": "208",
+  "mem": "탭 1961MB"
+ },
+ "A": {
+  "t1_x1": {
+   "file": "kogpt2-explainer.int8.onnx",
+   "threads": 1,
+   "isolated": true,
+   "create_ms": 761,
+   "first_ms": 424,
+   "ms": 247,
+   "rss_mb": 1186,
+   "tab_mb": 874,
+   "rss_base_mb": 395,
+   "throttle": 1
+  },
+  "ms": "247 / x4:1002",
+  "mem": "탭 874MB",
+  "t1_x4": {
+   "file": "kogpt2-explainer.int8.onnx",
+   "threads": 1,
+   "isolated": true,
+   "create_ms": 3273,
+   "first_ms": 1800,
+   "ms": 1002,
+   "rss_mb": 1186,
+   "tab_mb": 875,
+   "rss_base_mb": 395,
+   "throttle": 4
+  }
+ },
+ "A2": {
+  "t1_x1": {
+   "file": "kogpt2-explainer.int8pc.onnx",
+   "threads": 1,
+   "isolated": true,
+   "create_ms": 994,
+   "first_ms": 571,
+   "ms": 315,
+   "rss_mb": 1194,
+   "tab_mb": 882,
+   "rss_base_mb": 394,
+   "throttle": 1
+  },
+  "ms": "315",
+  "mem": "탭 882MB"
+ },
+ "B": {
+  "t1_x1": {
+   "file": "kogpt2-explainer.q4.onnx",
+   "threads": 1,
+   "isolated": true,
+   "create_ms": 898,
+   "first_ms": 578,
+   "ms": 399,
+   "rss_mb": 1092,
+   "tab_mb": 778,
+   "rss_base_mb": 396,
+   "throttle": 1
+  },
+  "ms": "399",
+  "mem": "탭 778MB"
+ },
+ "C": {
+  "t1_x1": {
+   "file": "kogpt2-explainer.fp16.onnx",
+   "threads": 1,
+   "isolated": true,
+   "create_ms": 1116,
+   "first_ms": 499,
+   "ms": 384,
+   "rss_mb": 1285,
+   "tab_mb": 975,
+   "rss_base_mb": 392,
+   "throttle": 1
+  },
+  "ms": "384",
+  "mem": "탭 975MB"
+ },
+ "D": {
+  "t1_x1": {
+   "file": "kogpt2-explainer.w8.onnx",
+   "threads": 1,
+   "isolated": true,
+   "create_ms": 925,
+   "first_ms": 646,
+   "ms": 471,
+   "rss_mb": 1182,
+   "tab_mb": 870,
+   "rss_base_mb": 392,
+   "throttle": 1
+  },
+  "ms": "471 / x4:2166",
+  "mem": "탭 870MB",
+  "t1_x4": {
+   "file": "kogpt2-explainer.w8.onnx",
+   "threads": 1,
+   "isolated": true,
+   "create_ms": 3225,
+   "first_ms": 2720,
+   "ms": 2166,
+   "rss_mb": 1183,
+   "tab_mb": 870,
+   "rss_base_mb": 396,
+   "throttle": 4
+  },
+  "t1_x1_fold": {
+   "file": "kogpt2-explainer.w8.onnx",
+   "threads": 1,
+   "isolated": true,
+   "fold": true,
+   "create_ms": 1653,
+   "first_ms": 262,
+   "ms": 215,
+   "rss_mb": 1615,
+   "tab_mb": 1307,
+   "rss_base_mb": 390,
+   "throttle": 1
+  },
+  "t1_x4_fold": {
+   "file": "kogpt2-explainer.w8.onnx",
+   "threads": 1,
+   "isolated": true,
+   "fold": true,
+   "create_ms": 7621,
+   "first_ms": 1135,
+   "ms": 924,
+   "rss_mb": 1615,
+   "tab_mb": 1307,
+   "rss_base_mb": 391,
+   "throttle": 4
+  },
+  "t4_x4": {
+   "file": "kogpt2-explainer.w8.onnx",
+   "threads": 4,
+   "isolated": true,
+   "fold": false,
+   "create_ms": 3027,
+   "first_ms": 2005,
+   "ms": 1167,
+   "rss_mb": 1189,
+   "tab_mb": 879,
+   "rss_base_mb": 391,
+   "throttle": 4
+  },
+  "t4_x4_fold": {
+   "file": "kogpt2-explainer.w8.onnx",
+   "threads": 4,
+   "isolated": true,
+   "fold": true,
+   "create_ms": 6977,
+   "first_ms": 433,
+   "ms": 265,
+   "rss_mb": 1631,
+   "tab_mb": 1319,
+   "rss_base_mb": 393,
+   "throttle": 4
+  }
+ }
+}

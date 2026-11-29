@@ -1,0 +1,41 @@
+# 제3자 고지 (THIRD_PARTY_NOTICES)
+
+## 모델
+- **KoGPT2** (`skt/kogpt2-base-v2`) — SK텔레콤, CC BY-NC-SA 4.0. 변경 내용은 `LICENSE-MODEL.md` 참고.
+
+## 참고·이식한 코드
+- **transformer-explainer** — Polo Club of Data Science, MIT License. https://github.com/poloclub/transformer-explainer
+  화면 형식과 구조 패턴(스토어 중심 상태 관리, Sankey 연결선, 교과서 패널 페이지 훅, 청크 캐시, 어텐션 행렬 단계 표시)을 참고해 새로 작성했다(`docs/decisions.md` ADR-001). 코드를 이식하는 경우 해당 파일 머리에 출처를 남긴다.
+
+  ```
+  MIT License
+
+  Copyright (c) 2022 Polo Club of Data Science
+
+  Permission is hereby granted, free of charge, to any person obtaining a copy
+  of this software and associated documentation files (the "Software"), to deal
+  in the Software without restriction, including without limitation the rights
+  to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+  copies of the Software, and to permit persons to whom the Software is
+  furnished to do so, subject to the following conditions:
+
+  The above copyright notice and this permission notice shall be included in all
+  copies or substantial portions of the Software.
+
+  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+  IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+  FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+  AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+  LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+  OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+  SOFTWARE.
+  ```
+
+## 런타임 라이브러리 (Phase 2 이후 채움)
+- onnxruntime-web — Microsoft, MIT License
+
+## 빌드 타임 도구 (배포물에 포함되지 않음)
+- PyTorch (BSD-3), Hugging Face transformers·tokenizers (Apache-2.0), ONNX (Apache-2.0), onnxruntime (MIT), NumPy (BSD-3), scikit-learn (BSD-3), matplotlib (PSF 기반)
+
+## 규칙 기반 모드 말뭉치 (Phase 3에서 채움)
+- 한국어 위키백과 일부 — CC BY-SA 4.0 (예정)

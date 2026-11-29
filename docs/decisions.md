@@ -61,3 +61,32 @@
 - 개발 컨테이너: Java 21, Node 22, Python 3.13, Docker 사용 가능. MySQL 클라이언트 없음(Testcontainers/Docker로 대체).
 - **huggingface.co가 현재 네트워크 정책에서 차단됨(403)**. Phase 1의 `skt/kogpt2-base-v2` 다운로드 전에 해결 필요. → 질문 목록 Q1.
 - Python은 지시서상 3.11 고정. 컨테이너 기본은 3.13 → `uv`/venv로 3.11 설치 예정(PyPI 접근 가능).
+
+## ADR-005 Phase 0 질문 결정 (승인: "제안대로 수행")
+| Q | 결정 |
+|---|---|
+| Q1 | 환경 허용 호스트에 huggingface.co + 파일 CDN(us.aws.cdn.hf.co, cas-bridge.xethub.hf.co, cdn-lfs.hf.co, cdn-lfs.huggingface.co) 추가 |
+| Q2 | 원격 저장소 미지정 → 로컬 커밋 유지, 지정 시 푸시 |
+| Q3 | PDF 없이 PROMPT.md 2장 요약 기준으로 진행. G8은 '일반 예문(교재 쪽 미확인)'으로 표기 |
+| Q4 | (가) 금칙 후보는 순위 자리를 유지하고 ■■로 가림. 샘플링에서만 제외 후 재정규화 |
+| Q5 | (가)+(나) 단일 토큰 차단 + 접두어 추적으로 다중 토큰 금칙어 완성 차단 |
+| Q6 | 기본 금칙어는 개발자가 최소 초안(욕설·성적·혐오 대표어)을 작성, 교사가 관리 화면에서 보완. 외부 목록 미사용(라이선스 문제 회피) |
+| Q7 | 한국어 위키백과 일부(CC BY-SA 4.0) + 교재 예문. dumps.wikimedia.org 허용 |
+| Q8 | 교재 원문 띄어쓰기 그대로 유지 |
+| Q9 | Playwright Chromium + CPU 스로틀링 근사 측정, 실기기 측정은 교사 측 |
+
+## ADR-006 양자화 모델 선정 (제안 — 승인 대기)
+- 근거: `docs/reports/QUANT_REPORT.md`(= artifacts/QUANT_REPORT.md), `attn_compare.png`
+- **제안: D — 가중치만 INT8(출력 채널별 대칭) + 임베딩 INT8(행별), 계산은 FP32 (W8A32), 123.9MB, 10MB 청크 13개**
+  - 골든 8개 전체에서 상위 5개 집합 일치 8/8, 순서 차이는 모두 확률차 < 0.005인 사실상 동점(8/8). 확률 최대오차 0.008, 어텐션 MAE 0.0006, 그림상 FP32와 구분 불가.
+  - A(INT8 동적, 활성값까지 양자화)는 크기는 같지만 확률 최대오차 0.065, 상위5 집합 7/8, 어텐션 일부 헤드 차이 → GPT-2 계열 활성값 이상치 때문으로 보임. 탈락 제안.
+  - A2·B는 어텐션 그림이 육안으로 달라져 탈락. C(FP16)는 정확하지만 240MB로 목표 초과.
+- 런타임 옵션: `session.disable_quant_qdq=1`(로딩 때 INT8 → FP32 1회 변환)
+  - 켜면 추론이 빠름(x4 스로틀 1스레드 924ms) 대신 탭 메모리 약 1.3GB, 세션 생성 약 7.6초(x4).
+  - 끄면 메모리 약 0.87GB, 추론 2.2초(x4, 1스레드) / 1.2초(4스레드).
+  - 제안: `deviceMemory ≥ 4` 이면 fold, 미만이면 fold 없이 멀티스레드. 멀티스레드 WASM은 crossOriginIsolated 필요 → **Spring 서버가 COOP/COEP 헤더를 보내야 함**(Phase 4).
+- ORT 함정 3가지와 우회는 `model-tools/README.md`에 기록.
+
+## ADR-007 문장 유사도 모델(ko-sroberta-multitask) 추가 여부 (제안)
+- `jhgan/ko-sroberta-multitask` 모델 카드에 **라이선스 표기가 없음** → 재배포 불가로 판단.
+- 제안: 추가하지 않는다. 실험실 B에서 교재 값 0.5597은 '교재 값(다른 모델: 문장 임베딩 전용)'으로 정적 표시하고, KoGPT2 마지막 층 평균 코사인 값을 나란히 보여 준다.
