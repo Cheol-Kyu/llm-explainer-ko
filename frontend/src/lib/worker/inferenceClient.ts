@@ -49,7 +49,8 @@ export class InferenceClient {
 	}
 
 	/** @param full true 면 이어서 계산 없이 처음부터(0번 층 점수 행렬 전체가 필요할 때) */
-	async run(inputIds: number[], full = false): Promise<ModelOutputs & { cached: boolean }> {
+	async run(ids: number[], full = false): Promise<ModelOutputs & { cached: boolean }> {
+		const inputIds = Array.from(ids, Number); // 반응형 프록시가 아닌 평범한 배열로(워커로 복제 가능)
 		const key = inputIds.join(',');
 		const hit = this.cache.get(key);
 		if (hit && (!full || hit.l0ScoresComplete)) return { ...hit, cached: true };

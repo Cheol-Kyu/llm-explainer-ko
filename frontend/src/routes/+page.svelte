@@ -1,9 +1,36 @@
 <script lang="ts">
-	// Phase 5 에서 메인 파이프라인 화면으로 바뀐다.
+	import { onMount } from 'svelte';
+	import { Engine } from '$lib/app/engine.svelte';
+	import TopBar from '$lib/components/TopBar.svelte';
+	import Pipeline from '$lib/components/Pipeline.svelte';
+	import Expanded from '$lib/components/Expanded.svelte';
+	import HistoryTable from '$lib/components/HistoryTable.svelte';
+	import Toasts from '$lib/components/common/Toasts.svelte';
+	import Footer from '$lib/components/Footer.svelte';
+
+	const e = new Engine();
+	let error = $state('');
+	onMount(() => {
+		(window as any).__app = e; // E2E 시험용
+		const q = new URLSearchParams(location.search);
+		e.init({ classCode: q.get('class'), autoLoadModel: q.get('model') !== 'off' }).catch((err) => (error = String(err?.message ?? err)));
+	});
 </script>
 
 <svelte:head><title>LLM 작동 원리 탐험기</title></svelte:head>
-<main class="mx-auto max-w-3xl p-6">
-	<h1 class="text-2xl font-bold">LLM 작동 원리 탐험기</h1>
-	<p class="mt-2">준비 중입니다. <a class="text-indigo-700 underline" href="/diagnostics">진단 화면</a>에서 이 컴퓨터가 모델을 쓸 수 있는지 확인할 수 있어요.</p>
-</main>
+
+<div class="flex min-h-screen flex-col bg-slate-100 text-slate-900">
+	<TopBar {e} />
+	<main class="flex-1 space-y-3 p-3" id="main">
+		{#if error}<p class="rounded border border-red-700 bg-red-50 p-2 text-sm text-red-900" role="alert">앱을 시작하지 못했어요: {error}</p>{/if}
+		{#if !e.ready}
+			<p class="p-4 text-slate-700" role="status">준비 중이에요… (토크나이저와 미리 계산한 예문을 불러오는 중)</p>
+		{:else}
+			<Pipeline {e} />
+			<Expanded {e} />
+			<HistoryTable {e} />
+		{/if}
+	</main>
+	<Footer />
+	<Toasts toasts={e.toasts} />
+</div>

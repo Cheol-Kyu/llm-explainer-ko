@@ -208,9 +208,16 @@ export class PresetStore {
 		return (await this.list()).find((p) => norm(p.prompt) === norm(text)) ?? null;
 	}
 
-	/** 토큰 ID 열이 어느 예문의 트리 안에 있으면 그 장면 */
-	async resolveIds(ids: number[]): Promise<PresetView | null> {
+	/**
+	 * 토큰 ID 열이 어느 예문의 트리 안에 있으면 그 장면.
+	 * encode 를 주면 예문 문장을 토큰화해 앞부분이 맞는 예문 파일만 받는다(파일을 모두 받지 않도록).
+	 */
+	async resolveIds(ids: number[], encode?: (text: string) => number[]): Promise<PresetView | null> {
 		for (const item of await this.list()) {
+			if (encode) {
+				const pids = encode(item.prompt);
+				if (pids.length > ids.length || pids.some((x, i) => ids[i] !== x)) continue;
+			}
 			const p = await this.get(item.id);
 			const n = p.resolve(ids);
 			if (n !== null) return p.view(n);
