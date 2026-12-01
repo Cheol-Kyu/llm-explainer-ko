@@ -2,6 +2,7 @@
 	import type { Engine } from '$lib/app/engine.svelte';
 	import { MODE_LABEL } from '$lib/core/modeController';
 	import Help from './common/Help.svelte';
+	import JoinBox from './JoinBox.svelte';
 	let { e }: { e: Engine } = $props();
 	let draft = $state('');
 	$effect(() => {
@@ -59,6 +60,11 @@
 		{/if}
 		<label class="flex items-center gap-1 text-xs"><input type="checkbox" bind:checked={e.animate} />흐름 애니메이션</label>
 
+		<nav class="flex items-center gap-1 text-xs" aria-label="실험실">
+			<span class="text-slate-600">실험실</span>
+			{#each ['a', 'b', 'c', 'd', 'e'] as l}<a class="rounded border border-slate-400 px-1.5 hover:bg-slate-100" href="/lab/{l}">{l.toUpperCase()}</a>{/each}
+		</nav>
+		<JoinBox />
 		<div class="ml-auto flex items-center gap-2">
 			<span class="inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-sm font-semibold {badge[e.mode]}" data-testid="mode-badge" data-mode={e.mode}>
 				<span aria-hidden="true">{icon[e.mode]}</span>{MODE_LABEL[e.mode]}

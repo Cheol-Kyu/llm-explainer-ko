@@ -73,6 +73,7 @@ export class Engine {
 	scene = $state.raw<Scene | null>(null);
 	busy = $state(false);
 	expanded = $state<ColumnId | null>(null);
+	highlight = $state<ColumnId | null>(null); // 교과서 패널이 강조하는 열
 	layer = $state(11);
 	head = $state<HeadSel>('avg');
 	attnUnit = $state<'token' | 'word'>('token');
@@ -87,7 +88,7 @@ export class Engine {
 	// ---- 내부 ----
 	tok: KoTokenizer | null = null;
 	private blocklist: Blocklist | null = null;
-	private store = new PresetStore();
+	readonly store = new PresetStore();
 	private rule: RuleModel | null = null;
 	private client: InferenceClient | null = null;
 	private mm: ModelManager | null = null;
@@ -166,6 +167,27 @@ export class Engine {
 	}
 
 	// ---------- 초기화 ----------
+
+	// ---------- 실험실에서 쓰는 공개 도우미 ----------
+
+	/** 규칙 기반 모델(빈도표) — 처음 쓸 때 받는다 */
+	async getRule(): Promise<RuleModel> {
+		this.rule ??= await RuleModel.load();
+		return this.rule;
+	}
+
+	/** 실시간 모델로 계산(모델이 준비됐을 때만). 실험실 B 의 자유 입력 유사도 등 */
+	async runLive(ids: number[]) {
+		if (!this.client || !this.modelReady) return null;
+		return this.client.run(ids);
+	}
+
+	private initPromise: Promise<void> | null = null;
+	/** 여러 화면(메인·실험실)이 같은 엔진을 쓰므로 한 번만 초기화 */
+	ensureInit(opts: { classCode?: string | null; autoLoadModel?: boolean } = {}): Promise<void> {
+		this.initPromise ??= this.init(opts);
+		return this.initPromise;
+	}
 
 	async init(opts: { classCode?: string | null; autoLoadModel?: boolean } = {}) {
 		const t0 = performance.now();
@@ -280,20 +302,22 @@ export class Engine {
 		if (!this.tok) return;
 		const seq = ++this.reqSeq;
 		const ids = [...this.ids];
-		const preset = await this.store.resolveIds(ids, (t) => this.promptIds(t)).catch(() => null);
-		this.modes.update({ inPreset: !!preset });
-		const mode = this.modes.mode;
-		let scene: Scene;
+		// 계산이 끝날 때까지 생성 버튼을 막는다(사전 계산 파일을 받는 동안 이전 장면으로 생성하는 경쟁 상태 방지)
 		this.busy = true;
+		let scene: Scene;
+		let mode: RunMode;
 		try {
+			const preset = await this.store.resolveIds(ids, (t) => this.promptIds(t)).catch(() => null);
+			this.modes.update({ inPreset: !!preset });
+			mode = this.modes.mode;
 			if (mode === 'live' && this.client) {
 				const o = await this.client.run(ids);
 				scene = fromLive(o, ids, this.recommendedFor(ids));
 			} else if (mode === 'preset' && preset) {
 				scene = fromPreset(preset);
 			} else {
-				this.rule ??= await RuleModel.load();
-				scene = fromRule(ids, this.rule.predict(this.tok.decode(ids)));
+				await this.getRule();
+				scene = fromRule(ids, this.rule!.predict(this.tok.decode(ids)));
 			}
 		} finally {
 			if (seq === this.reqSeq) this.busy = false;
@@ -333,6 +357,8 @@ export class Engine {
 	async generate() {
 		const s = this.scene;
 		if (!s || this.busy || !this.tok) return;
+		// 화면의 장면이 지금 입력과 같을 때만 생성(다르면 계산 중)
+		if (s.ids.length !== this.ids.length || s.ids.some((x, i) => x !== this.ids[i])) return;
 		if (this.ids.length >= MAX_TOKENS) {
 			this.notice = `최대 ${MAX_TOKENS}토큰까지 만들 수 있어요.`;
 			return;
@@ -401,6 +427,12 @@ export class Engine {
 		if (!s || s.mode !== 'live' || !this.client || s.l0?.complete) return;
 		const o = await this.client.run(this.ids, true);
 		this.scene = fromLive(o, this.ids, s.recommendedHeads);
+	}
+
+	/** 실험실용: 주어진 문맥(토큰 ID)에서 금칙 후보인지 판정하는 함수 */
+	blockedFor(contextIds: number[]): (id: number) => boolean {
+		if (!this.blocklist || !this.tok) return () => false;
+		return this.blocklist.forContext(this.tok.decode(contextIds));
 	}
 
 	/** 테스트·교사용: 금칙어 목록 바꾸기 */
