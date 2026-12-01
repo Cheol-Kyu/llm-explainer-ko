@@ -1,6 +1,0 @@
-@import 'tailwindcss';
-
-/* 수업 진행 모드: 큰 글씨(모든 rem 크기가 함께 커짐) */
-html.present-mode { font-size: 20px; }
-/* 키보드 초점 표시 */
-:focus-visible { outline: 3px solid #4338ca; outline-offset: 2px; }
