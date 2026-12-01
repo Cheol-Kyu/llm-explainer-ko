@@ -79,6 +79,7 @@
 	}
 	const SECTIONS = ['1. 대규모 언어 모델 이해하기', '2. 토큰화 전처리', '3. 임베딩', '4. 셀프어텐션', '5. 확률적 생성'];
 	const tierName: Record<string, string> = { high: '높음', mid: '보통', low: '낮음', unknown: '알 수 없음' };
+	const modeName: Record<string, string> = { LIVE: '실시간', PRESET: '사전 계산', RULE: '규칙 기반' };
 	const resultName: Record<string, string> = { OK: '성공', FAIL: '실패', SKIPPED: '기기 사양으로 건너뜀' };
 </script>
 
@@ -139,7 +140,7 @@
 								<thead class="text-xs text-slate-600"><tr><th>닉네임</th><th>응답</th><th>모드</th><th>제출 시각</th></tr></thead>
 								<tbody>
 									{#each list as r}
-										<tr class="border-t border-slate-100" data-testid="t-row"><td class="font-semibold">{r.nickname}</td><td>{r.answerText ?? ''}{#if r.payloadJson}<code class="ml-1 text-xs text-slate-600">{r.payloadJson}</code>{/if}</td><td class="text-xs">{r.runMode ?? ''}</td><td class="text-xs tabular-nums">{r.createdAt}</td></tr>
+										<tr class="border-t border-slate-100" data-testid="t-row"><td class="font-semibold">{r.nickname}</td><td>{r.answerText ?? ''}{#if r.payloadJson}<code class="ml-1 text-xs text-slate-600">{r.payloadJson}</code>{/if}</td><td class="text-xs">{r.runMode ? (modeName[r.runMode] ?? r.runMode) : ''}</td><td class="text-xs tabular-nums">{r.createdAt}</td></tr>
 									{/each}
 								</tbody>
 							</table>
