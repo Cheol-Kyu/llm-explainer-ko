@@ -2,6 +2,7 @@ name: CI
 
 on:
   push:
+    branches-ignore: [gh-pages]   # 배포용 정적 사이트 브랜치(소스 없음)
   pull_request:
 
 jobs:
