@@ -1,0 +1,175 @@
+{
+  "modelVersion": "1.1.0",
+  "source": "skt/kogpt2-base-v2",
+  "license": "CC-BY-NC-SA-4.0",
+  "quantization": {
+    "key": "D",
+    "tag": "w8",
+    "description": "가중치만 INT8(출력 채널별 대칭, 계산은 FP32) + 임베딩 INT8(행별)"
+  },
+  "file": "kogpt2-explainer.w8.onnx",
+  "totalSize": 129889322,
+  "sha256": "3666558bd25a730c4eb9c9180d19aeb32d1185006c28c42cb996e2584f37cd1e",
+  "chunkSize": 10485760,
+  "chunks": [
+    {
+      "file": "kogpt2-explainer.w8.onnx.part00",
+      "size": 10485760,
+      "sha256": "28d1f53065ed486af12497ac846ec91b6590d91c1594d275b3133d3ac72ffc09"
+    },
+    {
+      "file": "kogpt2-explainer.w8.onnx.part01",
+      "size": 10485760,
+      "sha256": "c52715c99403ce0960a76bdf43873ab44d6e7eb3bc9831988a2a17efdb4fb5d9"
+    },
+    {
+      "file": "kogpt2-explainer.w8.onnx.part02",
+      "size": 10485760,
+      "sha256": "550648cd3aa301e6daee32b8cb4a957f021db23fc6ccfc69320229244cde2774"
+    },
+    {
+      "file": "kogpt2-explainer.w8.onnx.part03",
+      "size": 10485760,
+      "sha256": "ae074001e37af02712b554876a7147c4c38b7992add3c415f1798a0d05d9bd82"
+    },
+    {
+      "file": "kogpt2-explainer.w8.onnx.part04",
+      "size": 10485760,
+      "sha256": "088d8d934cff0d8a1356bcfee0f7b91fd2f8ce9730cffa1774be34bfa0e72730"
+    },
+    {
+      "file": "kogpt2-explainer.w8.onnx.part05",
+      "size": 10485760,
+      "sha256": "09dd8aedf945207487e4e42638b7fdc3c934eee911860bba0eb9524d8ff9103f"
+    },
+    {
+      "file": "kogpt2-explainer.w8.onnx.part06",
+      "size": 10485760,
+      "sha256": "2cefd64821febb1c0f2d72a8f54eb0d47a3d123600d321efa70837de0859745f"
+    },
+    {
+      "file": "kogpt2-explainer.w8.onnx.part07",
+      "size": 10485760,
+      "sha256": "c2c3465a9c2ed06ade6926ed46117382fd228dc413cb4f9e4c83296695e78744"
+    },
+    {
+      "file": "kogpt2-explainer.w8.onnx.part08",
+      "size": 10485760,
+      "sha256": "743628ff62a885f9ad38492143e2783ad6b1665ac55dee888888af028c1eb0f9"
+    },
+    {
+      "file": "kogpt2-explainer.w8.onnx.part09",
+      "size": 10485760,
+      "sha256": "d5d0b4ab060519f023c7aa0f2c92427b08d23060a1e35f4b65758f436fef074d"
+    },
+    {
+      "file": "kogpt2-explainer.w8.onnx.part10",
+      "size": 10485760,
+      "sha256": "e413f282a7de833b0c3447cd69a28f5fab3d58904fe9ad00538253f740c62d53"
+    },
+    {
+      "file": "kogpt2-explainer.w8.onnx.part11",
+      "size": 10485760,
+      "sha256": "a2c0fe1156854b111d9d56ef6cfc9e5d77e0961601716cea19fa31caea048bbd"
+    },
+    {
+      "file": "kogpt2-explainer.w8.onnx.part12",
+      "size": 4060202,
+      "sha256": "477a9db661c2e675adb858ff358fdfe07b38db6dde521dbf1eeafc9f1fd4b0f8"
+    }
+  ],
+  "inputs": [
+    "input_ids",
+    "past_key_0",
+    "past_value_0",
+    "past_key_1",
+    "past_value_1",
+    "past_key_2",
+    "past_value_2",
+    "past_key_3",
+    "past_value_3",
+    "past_key_4",
+    "past_value_4",
+    "past_key_5",
+    "past_value_5",
+    "past_key_6",
+    "past_value_6",
+    "past_key_7",
+    "past_value_7",
+    "past_key_8",
+    "past_value_8",
+    "past_key_9",
+    "past_value_9",
+    "past_key_10",
+    "past_value_10",
+    "past_key_11",
+    "past_value_11"
+  ],
+  "outputs": [
+    "logits_last",
+    "attn_0",
+    "attn_1",
+    "attn_2",
+    "attn_3",
+    "attn_4",
+    "attn_5",
+    "attn_6",
+    "attn_7",
+    "attn_8",
+    "attn_9",
+    "attn_10",
+    "attn_11",
+    "tok_emb",
+    "hidden_last",
+    "l0_scores",
+    "l0_masked",
+    "present_key_0",
+    "present_value_0",
+    "present_key_1",
+    "present_value_1",
+    "present_key_2",
+    "present_value_2",
+    "present_key_3",
+    "present_value_3",
+    "present_key_4",
+    "present_value_4",
+    "present_key_5",
+    "present_value_5",
+    "present_key_6",
+    "present_value_6",
+    "present_key_7",
+    "present_value_7",
+    "present_key_8",
+    "present_value_8",
+    "present_key_9",
+    "present_value_9",
+    "present_key_10",
+    "present_value_10",
+    "present_key_11",
+    "present_value_11"
+  ],
+  "kvCache": {
+    "heads": 12,
+    "headDim": 64,
+    "note": "past_* 를 [1,H,0,64] 로 주면 처음부터 계산"
+  },
+  "maxTokens": 48,
+  "sessionOptions": {
+    "foldWhenDeviceMemoryAtLeastGB": 8,
+    "fold": {
+      "extra": {
+        "session": {
+          "disable_quant_qdq": "1"
+        }
+      }
+    }
+  },
+  "tokenizer": {
+    "dir": "tokenizer",
+    "files": [
+      "tokenizer.json",
+      "tokenizer_config.json"
+    ]
+  },
+  "createdAt": "2026-11-29T16:12:49+00:00"
+}

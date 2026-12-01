@@ -1,0 +1,135 @@
+{
+ "modelVersion": "1.1.0",
+ "presets": [
+  {
+   "id": "tok-1",
+   "section": 2,
+   "page": "145",
+   "title": "단어 수준 토큰화 예문",
+   "prompt": "여름 벌레에게 얼음을 이야기 할 수 없다는 하충어빙",
+   "file": "presets/tok-1.json",
+   "bytes": 2402833,
+   "gzipBytes": 1555232,
+   "tokens": 13,
+   "nodes": 781,
+   "recommendedHeads": []
+  },
+  {
+   "id": "tok-2",
+   "section": 2,
+   "page": "147",
+   "title": "토큰화 비교 활동 예문",
+   "prompt": "여름 벌레에게는 얼음을 말해줄 수 없다는 하충어빙",
+   "file": "presets/tok-2.json",
+   "bytes": 2402832,
+   "gzipBytes": 1553959,
+   "tokens": 13,
+   "nodes": 781,
+   "recommendedHeads": []
+  },
+  {
+   "id": "attn-1",
+   "section": 4,
+   "page": "149",
+   "title": "셀프어텐션: 컴퓨터",
+   "prompt": "용호는 새 컴퓨터를 샀다. 집에 들어와 그것을",
+   "file": "presets/attn-1.json",
+   "bytes": 2336587,
+   "gzipBytes": 1572022,
+   "tokens": 9,
+   "nodes": 781,
+   "recommendedHeads": [
+    {
+     "layer": 4,
+     "head": 0
+    },
+    {
+     "layer": 6,
+     "head": 10
+    },
+    {
+     "layer": 10,
+     "head": 3
+    }
+   ]
+  },
+  {
+   "id": "attn-2",
+   "section": 4,
+   "page": "149",
+   "title": "셀프어텐션 활동: 소설책",
+   "prompt": "용호는 도서관에서 소설책을 빌린 후, 열람실로 들어와 그것을",
+   "file": "presets/attn-2.json",
+   "bytes": 2463649,
+   "gzipBytes": 1605925,
+   "tokens": 12,
+   "nodes": 781,
+   "recommendedHeads": [
+    {
+     "layer": 4,
+     "head": 0
+    },
+    {
+     "layer": 6,
+     "head": 10
+    },
+    {
+     "layer": 8,
+     "head": 1
+    }
+   ]
+  },
+  {
+   "id": "gen-1",
+   "section": 5,
+   "page": "150",
+   "title": "달면 삼키고 쓰면",
+   "prompt": "달면 삼키고 쓰면",
+   "file": "presets/gen-1.json",
+   "bytes": 2126189,
+   "gzipBytes": 1464168,
+   "tokens": 5,
+   "nodes": 781,
+   "recommendedHeads": []
+  },
+  {
+   "id": "gen-2",
+   "section": 5,
+   "page": "151",
+   "title": "나는 학교에",
+   "prompt": "나는 학교에",
+   "file": "presets/gen-2.json",
+   "bytes": 2039475,
+   "gzipBytes": 1415169,
+   "tokens": 2,
+   "nodes": 781,
+   "recommendedHeads": []
+  },
+  {
+   "id": "emb-1",
+   "section": 3,
+   "page": "148",
+   "title": "고3 수험생",
+   "prompt": "고3 수험생",
+   "file": "presets/emb-1.json",
+   "bytes": 2126240,
+   "gzipBytes": 1457637,
+   "tokens": 5,
+   "nodes": 781,
+   "recommendedHeads": []
+  },
+  {
+   "id": "misc-1",
+   "section": 0,
+   "page": "",
+   "title": "일반 예문",
+   "prompt": "인공지능융합교육의 교육목적과 교육의 방향, 추구하는 가치는 무엇일까?",
+   "file": "presets/misc-1.json",
+   "bytes": 2482436,
+   "gzipBytes": 1587311,
+   "tokens": 15,
+   "nodes": 781,
+   "recommendedHeads": []
+  }
+ ]
+}
