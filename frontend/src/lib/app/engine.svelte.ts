@@ -6,6 +6,7 @@
  *  - 사전 계산: PresetStore(교재 예문 + 생성 트리)
  *  - 규칙 기반: 어절 n-gram 빈도(LLM 아님)
  */
+import { u } from '$lib/paths';
 import { checkDevice, type DeviceReport } from '$lib/model/device';
 import { ModelManager, type Progress } from '$lib/model/modelManager';
 import { KoTokenizer, MAX_TOKENS } from '$lib/model/tokenizer';
@@ -88,7 +89,7 @@ export class Engine {
 	// ---- 내부 ----
 	tok: KoTokenizer | null = null;
 	private blocklist: Blocklist | null = null;
-	readonly store = new PresetStore();
+	readonly store = new PresetStore(u('/data'));
 	private rule: RuleModel | null = null;
 	private client: InferenceClient | null = null;
 	private mm: ModelManager | null = null;
@@ -172,7 +173,7 @@ export class Engine {
 
 	/** 규칙 기반 모델(빈도표) — 처음 쓸 때 받는다 */
 	async getRule(): Promise<RuleModel> {
-		this.rule ??= await RuleModel.load();
+		this.rule ??= await RuleModel.load(u('/data/ngram.json'));
 		return this.rule;
 	}
 

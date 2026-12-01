@@ -4,6 +4,7 @@
  * - 학급에 들어오지 않았으면 응답은 이 브라우저 메모리에만 있다가 탭을 닫으면 사라진다.
  * - 학생이 입력한 실험 문장은 서버로 보내지 않는다. '제출'한 활동 응답만 보낸다.
  */
+import { u } from '$lib/paths';
 import builtin from '$lib/data/activities.json';
 import type { RunMode } from '$lib/core/modeController';
 
@@ -41,7 +42,7 @@ class Classroom {
 		if (this.loaded) return;
 		this.loaded = true;
 		this.session = readSession();
-		fetch('/api/activities')
+		fetch(u('/api/activities'))
 			.then((r) => (r.ok && (r.headers.get('content-type') ?? '').includes('json') ? r.json() : null))
 			.then((a) => {
 				if (Array.isArray(a) && a.length) this.activities = a;
@@ -55,7 +56,7 @@ class Classroom {
 
 	async join(classCode: string, nickname: string): Promise<string | null> {
 		try {
-			const r = await fetch('/api/sessions', {
+			const r = await fetch(u('/api/sessions'), {
 				method: 'POST',
 				headers: { 'Content-Type': 'application/json' },
 				body: JSON.stringify({ classCode: classCode.trim(), nickname: nickname.trim() })
@@ -87,7 +88,7 @@ class Classroom {
 	async submit(code: string, text: string, payload: unknown, mode: RunMode): Promise<{ saved: 'server' | 'local'; error?: string }> {
 		if (this.session) {
 			try {
-				const r = await fetch('/api/responses', {
+				const r = await fetch(u('/api/responses'), {
 					method: 'POST',
 					headers: { 'Content-Type': 'application/json', 'X-Session-Token': this.session.sessionToken },
 					body: JSON.stringify({ activityCode: code, answerText: text || null, payload: payload ?? null, runMode: mode.toUpperCase() })

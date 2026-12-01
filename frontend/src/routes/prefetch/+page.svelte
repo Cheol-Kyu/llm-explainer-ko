@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { base } from '$lib/paths';
 	// 교사용 '모델 미리 받기': 수업 전에 각 PC에서 한 번 열어 두면 모델이 브라우저에 저장된다
 	import { onMount } from 'svelte';
 	import { app } from '$lib/app/shared';
@@ -72,7 +73,7 @@
 				<button class="rounded border border-slate-400 px-3 text-sm" onclick={clear}>저장된 모델 지우기</button>
 			</div>
 		</section>
-		<p class="text-sm text-slate-700">학교망이 느리면 한꺼번에 받지 말고 모둠별로 나누어 받으세요. 받는 동안에도 <a class="text-indigo-800 underline" href="/">탐험기</a>는 사전 계산 모드로 바로 쓸 수 있어요. 보안 연결(HTTPS)이 아니면 모델을 저장할 수 없어요.</p>
+		<p class="text-sm text-slate-700">학교망이 느리면 한꺼번에 받지 말고 모둠별로 나누어 받으세요. 받는 동안에도 <a class="text-indigo-800 underline" href="{base}/">탐험기</a>는 사전 계산 모드로 바로 쓸 수 있어요. 보안 연결(HTTPS)이 아니면 모델을 저장할 수 없어요.</p>
 	</main>
 	<Footer />
 </div>

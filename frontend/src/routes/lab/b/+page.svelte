@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { u } from '$lib/paths';
 	// 실험실 B: 임베딩 지도와 코사인 유사도 (교재 147~148쪽)
 	// 지도·단어 쌍: 모든 모드(사전 계산 좌표) / 자유 입력 문장 유사도: 실시간 모드
 	import { onMount } from 'svelte';
@@ -14,7 +15,7 @@
 	let method = $state<'A' | 'B'>('A');
 	let sel = $state<number[]>([]);
 	onMount(async () => {
-		data = await fetch('/data/embedding-map.json').then((r) => r.json());
+		data = await fetch(u('/data/embedding-map.json')).then((r) => r.json());
 		sel = [data!.words.indexOf('강아지'), data!.words.indexOf('고양이')];
 	});
 

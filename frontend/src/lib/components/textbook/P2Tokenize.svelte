@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { base } from '$lib/paths';
 	import type { Engine } from '$lib/app/engine.svelte';
 	import ActivityBox from '../ActivityBox.svelte';
 	import Summary from './Summary.svelte';
@@ -15,7 +16,7 @@
 	</ul>
 	<p class="rounded border border-amber-600 bg-amber-50 p-2 text-xs">메인 화면 <strong>1열(토큰화)</strong>이 펼쳐져 있어요. '여름 벌레에게…' 예문이 KoGPT2에서 어떻게 나뉘는지 보세요. ␣는 띄어쓰기 표시예요.</p>
 	<p class="text-xs text-slate-700">생성형 AI가 말로 설명해 준 토큰화 결과는 실제와 다를 수 있어요. 정확한 결과는 그 모델의 공식 토크나이저로 확인해야 해요.</p>
-	<p><a class="font-semibold text-indigo-800 underline" href="/lab/a">실험실 A: 토큰화 비교하러 가기 →</a></p>
+	<p><a class="font-semibold text-indigo-800 underline" href="{base}/lab/a">실험실 A: 토큰화 비교하러 가기 →</a></p>
 	<Summary><p>단어 수준 토큰화는 단순하지만 어휘가 너무 많아져요. BPE 같은 서브워드 토큰화는 자주 나오는 조각을 재사용해 처음 보는 단어도 나눠서 다룰 수 있어요.</p></Summary>
 	<ActivityBox code="A2-2" />
 </div>

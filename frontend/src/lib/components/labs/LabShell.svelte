@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { base } from '$lib/paths';
 	import { onMount, type Snippet } from 'svelte';
 	import { app } from '$lib/app/shared';
 	import { classroom } from '$lib/app/classroom.svelte';
@@ -19,11 +20,11 @@
 <svelte:head><title>실험실 {id} · {title}</title></svelte:head>
 <div class="flex min-h-screen flex-col bg-slate-100 text-slate-900">
 	<header class="flex flex-wrap items-center gap-3 border-b border-slate-300 bg-white px-3 py-2">
-		<a class="text-sm text-indigo-800 underline" href="/">← 탐험기</a>
+		<a class="text-sm text-indigo-800 underline" href="{base}/">← 탐험기</a>
 		<h1 class="text-base font-bold">실험실 {id}. {title}</h1>
 		<span class="text-xs text-slate-600">교재 {pages}쪽 · 동작: {modes}</span>
 		<nav class="flex gap-1 text-xs" aria-label="실험실">
-			{#each ['a', 'b', 'c', 'd', 'e'] as l}<a class="rounded border px-1.5 {l.toUpperCase() === id ? 'border-indigo-700 bg-indigo-700 text-white' : 'border-slate-400 hover:bg-slate-100'}" href="/lab/{l}" aria-current={l.toUpperCase() === id ? 'page' : undefined}>{l.toUpperCase()}</a>{/each}
+			{#each ['a', 'b', 'c', 'd', 'e'] as l}<a class="rounded border px-1.5 {l.toUpperCase() === id ? 'border-indigo-700 bg-indigo-700 text-white' : 'border-slate-400 hover:bg-slate-100'}" href="{base}/lab/{l}" aria-current={l.toUpperCase() === id ? 'page' : undefined}>{l.toUpperCase()}</a>{/each}
 		</nav>
 		<div class="ml-auto flex items-center gap-2">
 			<JoinBox />

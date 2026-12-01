@@ -1,3 +1,7 @@
+<script lang="ts">
+	import { base } from '$lib/paths';
+</script>
+
 <svelte:head><title>정보 · LLM 작동 원리 탐험기</title></svelte:head>
 
 <main class="mx-auto max-w-3xl space-y-4 p-6 text-sm leading-relaxed text-slate-800">
@@ -34,5 +38,5 @@
 		</ul>
 		<p class="mt-1">자세한 고지는 저장소의 LICENSE-MODEL.md, THIRD_PARTY_NOTICES.md 에 있어요.</p>
 	</section>
-	<p><a class="text-indigo-800 underline" href="/">← 탐험기로 돌아가기</a></p>
+	<p><a class="text-indigo-800 underline" href="{base}/">← 탐험기로 돌아가기</a></p>
 </main>

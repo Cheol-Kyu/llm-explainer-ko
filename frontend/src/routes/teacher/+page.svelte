@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { u } from '$lib/paths';
+	import { base } from '$lib/paths';
 	import { onMount } from 'svelte';
 	import { teacher, type ResponseRow, type Settings, type WordRow, type LoadStatRow } from '$lib/app/teacher.svelte';
 	import builtinActs from '$lib/data/activities.json';
@@ -37,7 +39,7 @@
 	}
 	onMount(async () => {
 		teacher.init();
-		serverOk = await fetch('/api/config').then((r) => r.ok && (r.headers.get('content-type') ?? '').includes('json')).catch(() => false);
+		serverOk = await fetch(u('/api/config')).then((r) => r.ok && (r.headers.get('content-type') ?? '').includes('json')).catch(() => false);
 		await loadAll();
 	});
 
@@ -86,7 +88,7 @@
 <svelte:head><title>교사 화면 · LLM 작동 원리 탐험기</title></svelte:head>
 <div class="flex min-h-screen flex-col bg-slate-100 text-slate-900">
 	<header class="flex flex-wrap items-center gap-3 border-b border-slate-300 bg-white px-4 py-2">
-		<a class="text-sm text-indigo-800 underline" href="/">← 탐험기</a>
+		<a class="text-sm text-indigo-800 underline" href="{base}/">← 탐험기</a>
 		<h1 class="text-lg font-bold">교사 화면</h1>
 		{#if teacher.token}
 			<span class="rounded bg-emerald-100 px-2 py-0.5 text-sm" data-testid="t-class">{teacher.name} · 학급 코드 <strong class="tracking-widest">{teacher.code}</strong></span>
@@ -194,10 +196,10 @@
 				<section class="space-y-3 rounded-lg border border-slate-300 bg-white p-4">
 					<h2 class="font-semibold">수업 준비</h2>
 					<ol class="list-decimal space-y-1 pl-5 text-sm">
-						<li>수업 전, 학생 PC마다 <a class="text-indigo-800 underline" href="/prefetch">모델 미리 받기</a> 화면을 한 번 열어 두세요. 모델(약 124MB)을 받아 브라우저에 저장하면 수업 시간에는 다시 받지 않아요.</li>
+						<li>수업 전, 학생 PC마다 <a class="text-indigo-800 underline" href="{base}/prefetch">모델 미리 받기</a> 화면을 한 번 열어 두세요. 모델(약 124MB)을 받아 브라우저에 저장하면 수업 시간에는 다시 받지 않아요.</li>
 						<li>학교망이 느리면 한꺼번에 받지 말고 모둠별로 나누어 받으세요. 받는 동안에도 탐험기는 사전 계산 모드로 바로 쓸 수 있어요.</li>
 						<li>학생에게 학급 코드 <strong>{teacher.code}</strong> 를 알려 주세요(탐험기 위쪽 '학급 입장').</li>
-						<li>큰 화면으로 설명할 때는 탐험기의 <a class="text-indigo-800 underline" href="/?present=1">수업 진행 모드</a>(큰 글씨, 시드 고정, 느린 애니메이션)를 쓰세요.</li>
+						<li>큰 화면으로 설명할 때는 탐험기의 <a class="text-indigo-800 underline" href="{base}/?present=1">수업 진행 모드</a>(큰 글씨, 시드 고정, 느린 애니메이션)를 쓰세요.</li>
 					</ol>
 					<h3 class="font-semibold">모델 로딩 현황(집계값)</h3>
 					<p class="text-xs text-slate-600">날짜·결과·기기 등급별 횟수와 평균 시간만 모아요. 학생·기기를 구별하는 정보는 저장하지 않아요.</p>

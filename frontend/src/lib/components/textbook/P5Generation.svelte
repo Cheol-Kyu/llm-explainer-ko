@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { base } from '$lib/paths';
 	import type { Engine } from '$lib/app/engine.svelte';
 	import ActivityBox from '../ActivityBox.svelte';
 	import Summary from './Summary.svelte';
@@ -16,8 +17,8 @@
 	</ul>
 	<p class="rounded border border-amber-600 bg-amber-50 p-2 text-xs">메인 화면 <strong>4열</strong>에서 「달면 삼키고 쓰면」 다음 토큰의 실제 확률을 보고, 위쪽 온도 슬라이더를 움직여 보세요. 교재 표(뱉는다 0.50)는 예시라서 실제 모델 값과 달라요.</p>
 	<p class="flex flex-col gap-1">
-		<a class="font-semibold text-indigo-800 underline" href="/lab/d">실험실 D: 빈도로 다음 단어 맞히기(자기지도학습) →</a>
-		<a class="font-semibold text-indigo-800 underline" href="/lab/e">실험실 E: 온도와 샘플링 →</a>
+		<a class="font-semibold text-indigo-800 underline" href="{base}/lab/d">실험실 D: 빈도로 다음 단어 맞히기(자기지도학습) →</a>
+		<a class="font-semibold text-indigo-800 underline" href="{base}/lab/e">실험실 E: 온도와 샘플링 →</a>
 	</p>
 	<Summary><p>LLM은 다음 토큰의 확률을 계산하는 확률적 생성 모델이에요. 확률에 따라 뽑기 때문에 결과가 달라질 수 있고, 온도로 다양성을 조절해요.</p></Summary>
 	<ActivityBox code="A5-2" />

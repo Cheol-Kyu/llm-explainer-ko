@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { u } from '$lib/paths';
 	// 진단 화면: 기기 점검 · 모델 캐시 상태 · 모델 받기(일시정지/재개) · 골든 자가 시험 · 추론 시간 측정
 	// Phase 7 의 교사용 '모델 미리 받기' 화면이 이 기능을 재사용한다.
 	import { onMount } from 'svelte';
@@ -38,7 +39,7 @@
 			load, selfTest, benchmark, incrementalCheck, mm, textToWordSequence,
 			get device() { return device; },
 			async bpe(text: string) { tok ??= await KoTokenizer.load(`${modelBaseUrl()}/tokenizer`); return tok.tokenize(text); },
-			modes: { store: new PresetStore(), RuleModel, ModeController, softmaxWithTemperature, topK },
+			modes: { store: new PresetStore(u('/data')), RuleModel, ModeController, softmaxWithTemperature, topK },
 			async live(ids: number[], full = false) { return client!.run(ids, full); }
 		};
 	});
@@ -65,7 +66,7 @@
 	}
 
 	async function selfTest() {
-		const g = await fetch(`/data/golden.json`).then((r) => (r.ok ? r.json() : null));
+		const g = await fetch(u(`/data/golden.json`)).then((r) => (r.ok ? r.json() : null));
 		if (!g) throw new Error('golden.json 없음');
 		rows = await runSelfTest(tok!, client!, g.items);
 		return rows;

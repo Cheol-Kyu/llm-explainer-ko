@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { base } from '$lib/paths';
 	import type { Engine } from '$lib/app/engine.svelte';
 	import { MODE_LABEL } from '$lib/core/modeController';
 	import Help from './common/Help.svelte';
@@ -63,7 +64,7 @@
 
 		<nav class="flex items-center gap-1 text-xs" aria-label="실험실">
 			<span class="text-slate-600">실험실</span>
-			{#each ['a', 'b', 'c', 'd', 'e'] as l}<a class="rounded border border-slate-400 px-1.5 hover:bg-slate-100" href="/lab/{l}">{l.toUpperCase()}</a>{/each}
+			{#each ['a', 'b', 'c', 'd', 'e'] as l}<a class="rounded border border-slate-400 px-1.5 hover:bg-slate-100" href="{base}/lab/{l}">{l.toUpperCase()}</a>{/each}
 		</nav>
 		<JoinBox />
 		<div class="ml-auto flex items-center gap-2">

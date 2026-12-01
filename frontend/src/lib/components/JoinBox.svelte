@@ -16,7 +16,9 @@
 	}
 </script>
 
-{#if classroom.session}
+{#if app.config && !app.config.serverAvailable}
+	<span class="text-xs text-slate-600" title="학급 서버가 없는 공개 체험판이에요. 활동 응답은 이 브라우저에만 임시로 남아요." data-testid="no-server">공개 체험판(학급 기능 없음)</span>
+{:else if classroom.session}
 	<span class="flex items-center gap-1 text-xs" data-testid="joined">
 		<span class="rounded bg-emerald-100 px-1.5 py-0.5 font-semibold text-emerald-900">{classroom.session.nickname} · {classroom.session.classInfo.name}</span>
 		<button class="underline" onclick={() => classroom.leave()}>나가기</button>

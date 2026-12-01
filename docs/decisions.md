@@ -168,3 +168,12 @@
 - `/prefetch`: 모델을 받아 Cache API 에 저장하고 실제로 세션을 만들어 '받기 완료'까지 확인. 로딩 결과는 집계로만 서버에 보냄.
 - 수업 진행 모드(`/?present=1` 또는 상단 체크): html 글자 크기 20px(모든 rem 이 커짐), 시드 고정, 흐름 애니메이션 2.2배 느리게.
 - 접근성 자동 점검(axe-core)을 E2E 에 넣었다.
+
+## ADR-019 GitHub Pages 공개 체험판
+- 정적 호스팅이라 Spring 서버가 없다 → 앱은 이미 서버 없이 동작하도록 만들어 둠(내장 금칙어, 응답은 브라우저 메모리, 교사 화면은 '서버 없음' 안내). 학급 입장 버튼은 서버가 없으면 숨기고 '공개 체험판' 표시.
+- 프로젝트 페이지는 `/llm-explainer-ko/` 하위 경로 → `BASE_PATH` 로 빌드(`svelte.config.js`), 앱의 모든 절대 경로를 `u()`/`{base}` 로 바꿈(Spring 빌드는 base '' 그대로).
+- 경로마다 빈 셸 HTML 을 prerender(`/lab/a/` 등 직접 주소로 열기), `404.html` = index, `.nojekyll`(`_app` 폴더).
+- COOP/COEP 헤더 없음 → 1스레드 WASM(device.ts 가 자동 판단). Cache API 는 HTTPS 라 동작.
+- 모델(CC BY-NC-SA 4.0)을 공개 배포하므로 모델 폴더와 사이트 루트에 LICENSE-MODEL.md·THIRD_PARTY_NOTICES.md 를 함께 둔다.
+- 배포: `scripts/build-pages.sh` 결과를 고아 브랜치 `gh-pages` 에 커밋. (이 세션에서는 Pages 설정 API 가 막혀 있어 Pages 원본 설정은 저장소 Settings 에서 사람이 한 번 지정)
+- ORT WebGPU(jsep) 파일은 쓰지 않아 복사에서 뺌(21MB 절약).

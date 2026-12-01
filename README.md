@@ -21,6 +21,13 @@
 | `/about` | 정보·라이선스 |
 | `/api/docs/ui` | API 문서(springdoc) |
 
+## 공개 체험판 (GitHub Pages)
+https://cheol-kyu.github.io/llm-explainer-ko/ — 서버 없이 정적 파일만으로 동작하는 체험판입니다.
+- 탐험기·교과서 패널·실험실 A~E·모델 미리 받기는 모두 동작합니다(모델은 브라우저에서 계산).
+- **학급 기능(교사 화면, 학급 입장, 응답 제출)은 없습니다.** 활동 응답은 그 브라우저에만 임시로 남습니다. 수업에서 응답을 모으려면 학교 서버(아래)를 쓰세요.
+- GitHub Pages 는 COOP/COEP 헤더를 보낼 수 없어 WASM 이 1스레드로 동작합니다.
+- 다시 만들기: `scripts/build-pages.sh <출력 폴더>` → 결과를 `gh-pages` 브랜치에 올립니다.
+
 ## 빠르게 실행하기 (학교 서버)
 준비물: Docker(Compose 포함), 그리고 아래 'artifacts 만들기'로 만든 `artifacts/` 폴더(모델·사전 계산 데이터, 약 150MB).
 
