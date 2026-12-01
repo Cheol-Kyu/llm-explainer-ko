@@ -1,6 +1,7 @@
 <script lang="ts">
 	// 학급 입장: 학급 코드 + 닉네임(실명·이메일·전화번호를 쓰지 마세요)
 	import { classroom } from '$lib/app/classroom.svelte';
+	import { app } from '$lib/app/shared';
 	let code = $state('');
 	let nick = $state('');
 	let err = $state('');
@@ -8,7 +9,10 @@
 	async function join(ev: Event) {
 		ev.preventDefault();
 		err = (await classroom.join(code, nick)) ?? '';
-		if (!err) open = false;
+		if (!err) {
+			open = false;
+			if (classroom.session) app.applyClass(classroom.session.classInfo);
+		}
 	}
 </script>
 

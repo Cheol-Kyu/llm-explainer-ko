@@ -17,6 +17,7 @@
 		const q = new URLSearchParams(location.search);
 		const classCode = q.get('class') ?? classroom.session?.classInfo.code ?? null;
 		e.ensureInit({ classCode, autoLoadModel: q.get('model') !== 'off' }).catch((err) => (error = String(err?.message ?? err)));
+		if (q.get('present') === '1') e.setPresent(true);
 	});
 </script>
 

@@ -59,6 +59,7 @@
 			<label class="flex items-center gap-1 text-xs">top-k(0 = 끔)<input type="number" min="0" max="200" class="w-16 rounded border border-slate-400 px-1" bind:value={e.topK} /></label>
 		{/if}
 		<label class="flex items-center gap-1 text-xs"><input type="checkbox" bind:checked={e.animate} />흐름 애니메이션</label>
+		<label class="flex items-center gap-1 text-xs"><input type="checkbox" checked={e.present} onchange={(ev) => e.setPresent((ev.target as HTMLInputElement).checked)} data-testid="present" />수업 진행 모드</label>
 
 		<nav class="flex items-center gap-1 text-xs" aria-label="실험실">
 			<span class="text-slate-600">실험실</span>

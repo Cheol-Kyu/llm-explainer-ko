@@ -70,7 +70,8 @@
 		gsap.timeline()
 			.fromTo(cols, { boxShadow: '0 0 0 0 rgba(67,56,202,0)' }, { boxShadow: '0 0 0 4px rgba(67,56,202,0.35)', duration: 0.18, stagger: 0.15 })
 			.to(cols, { boxShadow: '0 0 0 0 rgba(67,56,202,0)', duration: 0.3, stagger: 0.15 }, 0.2)
-			.fromTo(root.querySelectorAll('.flow'), { strokeDashoffset: 40 }, { strokeDashoffset: 0, duration: 0.8, ease: 'none' }, 0);
+			.fromTo(root.querySelectorAll('.flow'), { strokeDashoffset: 40 }, { strokeDashoffset: 0, duration: 0.8, ease: 'none' }, 0)
+			.timeScale(1 / e.animScale); // 수업 진행 모드는 느리게
 	});
 
 	// 뽑힌 토큰이 입력 끝(토큰화 열 마지막 행)으로 날아가 붙는 애니메이션
@@ -93,7 +94,7 @@
 			Object.assign(ghost.style, { position: 'fixed', left: `${a.left}px`, top: `${a.top}px`, margin: '0', zIndex: '40', pointerEvents: 'none' });
 			ghost.removeAttribute('data-testid');
 			document.body.appendChild(ghost);
-			gsap.to(ghost, { x: b.left - a.left, y: b.top - a.top, scale: 0.7, opacity: 0.2, duration: 0.7, ease: 'power2.inOut', onComplete: () => ghost.remove() });
+			gsap.to(ghost, { x: b.left - a.left, y: b.top - a.top, scale: 0.7, opacity: 0.2, duration: 0.7 * e.animScale, ease: 'power2.inOut', onComplete: () => ghost.remove() });
 		});
 	});
 </script>

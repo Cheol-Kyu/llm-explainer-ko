@@ -297,6 +297,36 @@ export class Engine {
 		void this.refresh();
 	}
 
+	/** 학급 설정 적용(학생이 입장했을 때·교사 설정이 바뀌었을 때): 실행 모드·시드 고정·공개할 절 */
+	applyClass(c: { runMode: string; fixedSeed: number | null; visibleSections: number[] }) {
+		const m = (['AUTO', 'PRESET', 'RULE'].includes(c.runMode) ? c.runMode : 'AUTO') as TeacherMode;
+		if (c.fixedSeed != null) {
+			this.seedFixed = true;
+			this.seed = c.fixedSeed;
+		}
+		if (this.config) this.config = { ...this.config, visibleSections: c.visibleSections, defaultRunMode: m, fixedSeed: c.fixedSeed };
+		if (m !== this.teacherMode) {
+			this.setTeacherMode(m);
+			if (m === 'AUTO' && !this.modelReady && this.device?.canRunModel) void this.loadModel();
+		}
+	}
+
+	// ---------- 수업 진행 모드(큰 글씨, 시드 고정, 애니메이션 느리게) ----------
+	present = $state(false);
+	setPresent(on: boolean) {
+		this.present = on;
+		if (on) this.seedFixed = true;
+		try {
+			document.documentElement.classList.toggle('present-mode', on);
+		} catch {
+			/* SSR 없음 */
+		}
+	}
+	/** 애니메이션 속도 배율(수업 진행 모드는 느리게) */
+	get animScale(): number {
+		return this.present ? 2.2 : 1;
+	}
+
 	/** 지금 입력으로 모드를 정하고 장면을 다시 계산 */
 	async refresh() {
 		if (!this.tok) return;
